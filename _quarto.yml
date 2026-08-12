@@ -1,0 +1,13 @@
+project:
+  type: default
+  # Rendered in place (no output-dir) so that the relative media paths written
+  # into the slides resolve without a resource-copying step.
+  pre-render:
+    - python scripts/prepare.py
+  render:
+    - defense.qmd
+  resources:
+    - chapters/*/media/**
+    - extras/media/**
+    - _generated/media/**
+    - assets/**

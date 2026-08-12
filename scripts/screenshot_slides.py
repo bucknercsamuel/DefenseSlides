@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Screenshot individual slides with headless Chrome/Edge.
+
+Useful for eyeballing the layout without opening a browser, and for checking that
+the nav bar, footer, and page counter land where they should.
+
+    python scripts/screenshot_slides.py 0 1 5 9        # slide indices
+    python scripts/screenshot_slides.py --all          # every slide (slow)
+
+Images are written to _generated/shots/slide-NNN.png.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HTML = ROOT / "defense.html"
+OUT = ROOT / "_generated" / "shots"
+
+BROWSERS = [
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    "google-chrome",
+    "chromium",
+]
+
+
+def find_browser() -> str | None:
+    for b in BROWSERS:
+        if Path(b).exists() or shutil.which(b):
+            return b
+    return None
+
+
+def slide_count() -> int:
+    doc = HTML.read_text(encoding="utf-8")
+    return len([t for t in re.findall(r"<section\b([^>]*)>", doc) if "stack" not in t])
+
+
+# Overlay that paints the computed geometry of the slide shell onto the shot.
+# Headless Chrome only guarantees post-layout state for --screenshot, so reading
+# the numbers off the image is more reliable than --dump-dom.
+PROBE = """
+<script>
+(function(){
+  function report(){
+    var lines = [];
+    function info(name, el){
+      if(!el){ lines.push(name + ' = MISSING'); return; }
+      var cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      var over = el.scrollHeight - el.clientHeight;
+      lines.push(name + ': ' + Math.round(r.width) + 'x' + Math.round(r.height)
+        + ' top=' + Math.round(r.top) + ' bottom=' + Math.round(r.bottom)
+        + ' disp=' + cs.display + ' grow=' + cs.flexGrow
+        + ' minH=' + cs.minHeight + ' just=' + cs.justifyContent
+        + (over > 1 ? '  OVERFLOW=' + over + 'px' : ''));
+    }
+    // Everything is reported in CSS px; divide by the reveal scale for slide units.
+    var sc = document.querySelector('.reveal .slides');
+    var m = getComputedStyle(sc).transform.match(/matrix\\(([\\d.]+)/);
+    lines.push('scale   : ' + (m ? m[1] : '?')
+      + '   (slide units = px / scale)');
+    var sec = document.querySelector('.reveal .slides > section.present');
+    info('slides  ', sc);
+    info('section ', sec);
+    info('h2      ', sec && sec.querySelector(':scope > h2'));
+    info('body    ', sec && sec.querySelector(':scope > .slide-body'));
+    info('outline ', sec && sec.querySelector('.d-outline'));
+    var blocks = sec ? sec.querySelectorAll('.d-outline-block') : [];
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      var h = b.querySelector('.d-outline-heading');
+      var li = b.querySelectorAll('.d-outline-papers li');
+      lines.push('  block' + i + ' h=' + Math.round(b.getBoundingClientRect().height)
+        + ' heading=' + (h ? Math.round(h.getBoundingClientRect().height) : '-')
+        + ' li=' + li.length + 'x'
+        + (li.length ? Math.round(li[0].getBoundingClientRect().height) : '-'));
+    }
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;top:0;right:0;z-index:99999;background:#000;'
+      + 'color:#0f0;font:13px monospace;padding:8px;white-space:pre-wrap;line-height:1.6';
+    d.textContent = lines.join('\\n');
+    document.body.appendChild(d);
+  }
+  function whenReady(cb){
+    if (window.Reveal && Reveal.isReady && Reveal.isReady()) return cb();
+    if (window.Reveal && Reveal.on) return Reveal.on('ready', cb);
+    setTimeout(function(){ whenReady(cb); }, 25);
+  }
+  whenReady(report);
+})();
+</script>
+</body>"""
+
+
+def make_probe_copy() -> Path:
+    """A copy of the deck with the probe injected, next to defense.html so that
+    its relative asset paths still resolve."""
+    target = ROOT / "_probe.html"
+    target.write_text(
+        HTML.read_text(encoding="utf-8").replace("</body>", PROBE), encoding="utf-8"
+    )
+    return target
+
+
+def shoot(browser: str, index: int, width: int, height: int, budget: int,
+          source: Path | None = None) -> Path | None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    target = OUT / f"slide-{index:03d}.png"
+    if target.exists():
+        target.unlink()
+    url = (source or HTML).resolve().as_uri() + f"#/{index}"
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--hide-scrollbars",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--allow-file-access-from-files",
+        f"--virtual-time-budget={budget}",
+        f"--window-size={width},{height}",
+        f"--screenshot={target}",
+        url,
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+    if not target.exists():
+        print(f"  slide {index}: no image ({res.stderr.strip()[:160]})", file=sys.stderr)
+        return None
+    print(f"  slide {index:>3} -> {target.relative_to(ROOT)}  ({target.stat().st_size // 1024} KB)")
+    return target
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("slides", nargs="*", type=int, help="slide indices")
+    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--width", type=int, default=1600)
+    ap.add_argument("--height", type=int, default=900)
+    ap.add_argument("--budget", type=int, default=6000, help="virtual time budget in ms")
+    ap.add_argument("--probe", action="store_true",
+                    help="overlay computed geometry of the slide shell")
+    args = ap.parse_args()
+
+    if not HTML.exists():
+        print("render the deck first: quarto render defense.qmd", file=sys.stderr)
+        return 1
+    browser = find_browser()
+    if not browser:
+        print("no Chrome/Edge found", file=sys.stderr)
+        return 1
+
+    indices = list(range(slide_count())) if args.all else (args.slides or [0])
+    source = make_probe_copy() if args.probe else None
+    print(f"{Path(browser).name}, {len(indices)} slide(s)" + (" (probe)" if source else ""))
+    ok = 0
+    for i in indices:
+        if shoot(browser, i, args.width, args.height, args.budget, source):
+            ok += 1
+    if source:
+        source.unlink(missing_ok=True)
+    return 0 if ok == len(indices) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

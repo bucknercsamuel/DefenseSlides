@@ -1,0 +1,770 @@
+/*-- scss:defaults --*/
+
+// Slide canvas is 1600 x 900, so all px values below are "slide units" that
+// reveal.js scales to the viewport.
+$presentation-font-size-root: 32px;
+$presentation-font-family: "CMU Sans Serif", "Computer Modern Sans", "Helvetica Neue", Arial, sans-serif;
+$presentation-heading-font: "CMU Sans Serif", "Computer Modern Sans", "Helvetica Neue", Arial, sans-serif;
+$presentation-heading-font-weight: 700;
+$presentation-line-height: 1.35;
+$body-bg: #ffffff;
+$body-color: #1a1a1a;
+$link-color: #1f3a5f;
+$presentation-heading-color: #1a1a1a;
+
+/*-- scss:mixins --*/
+
+@mixin chrome-text {
+  font-family: var(--d-font);
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+/*-- scss:rules --*/
+
+// ---------------------------------------------------------------------------
+// Design tokens. Values are overridden at render time from config/deck.yml by
+// an injected :root block, so these are the fallbacks.
+// ---------------------------------------------------------------------------
+:root {
+  --d-accent: #1f3a5f;
+  --d-accent-light: #3e6795;
+  --d-accent-pale: #e7ecf3;
+  --d-ink: #1a1a1a;
+  --d-muted: #8a8f98;
+  --d-rule: #d5d9df;
+  --d-bg: #ffffff;
+  --d-font: "CMU Sans Serif", "Computer Modern Sans", "Helvetica Neue", Arial, sans-serif;
+
+  // Layout geometry, in slide units.
+  --d-pad-x: 64px;
+  --d-banner-h: 76px;
+  --d-footer-h: 54px;
+  --d-title-size: 46px;
+  --d-title-gap: 26px;
+  --d-nav-font: 19px;
+  --d-footer-font: 19px;
+}
+
+// ---------------------------------------------------------------------------
+// Slide shell: banner + title + flexible body + footer.
+//
+// reveal.js hides slides with `display: none` and shows only `.present` with
+// `display: block`, so overriding display on `.present` alone is safe.
+// ---------------------------------------------------------------------------
+.reveal .slides {
+  text-align: left;
+}
+
+.reveal .slides > section,
+.reveal .slides > section > section {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: calc(var(--d-banner-h) + 22px) var(--d-pad-x) calc(var(--d-footer-h) + 10px);
+}
+
+.reveal .slides > section.present,
+.reveal .slides > section > section.present {
+  display: flex;
+  flex-direction: column;
+}
+
+// PDF export forces `display: block !important` on every section; restore the
+// flex shell so printed pages match the on-screen layout.
+html.reveal-print .reveal .slides section:not(.stack),
+html.print-pdf .reveal .slides section:not(.stack) {
+  display: flex !important;
+  flex-direction: column;
+}
+
+// Slide title.
+.reveal .slides section > h2,
+.reveal .slides section > h1 {
+  flex: 0 0 auto;
+  margin: 0 0 var(--d-title-gap) 0;
+  padding: 0;
+  font-size: var(--d-title-size);
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: left;
+  text-transform: none;
+  color: var(--d-ink);
+}
+
+// Content area: everything that is not the title, vertically centered in the
+// space left over. `.body-top` opts out.
+.reveal .slides section > .slide-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  min-height: 0;
+  width: 100%;
+}
+
+.reveal .slides section > .slide-body.body-top {
+  justify-content: flex-start;
+}
+.reveal .slides section > .slide-body.body-bottom {
+  justify-content: flex-end;
+}
+.reveal .slides section > .slide-body.body-fill > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.reveal .slides section > .slide-body > *:first-child {
+  margin-top: 0;
+}
+.reveal .slides section > .slide-body > *:last-child {
+  margin-bottom: 0;
+}
+
+// ---------------------------------------------------------------------------
+// Fixed chrome (banner, nav bar, footer), injected once and reused by every
+// slide. Hidden on the title slide.
+// ---------------------------------------------------------------------------
+.reveal .d-chrome {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  pointer-events: none;
+  @include chrome-text;
+}
+
+.reveal.on-title-slide .d-chrome {
+  display: none;
+}
+
+.reveal .d-banner {
+  top: 0;
+  height: var(--d-banner-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--d-pad-x);
+  background: var(--d-bg);
+  border-bottom: 1px solid var(--d-rule);
+}
+
+.reveal .d-banner-logo {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  flex: 0 0 auto;
+  padding-left: 28px;
+}
+
+.reveal .d-banner-logo img {
+  height: 40px;
+  width: auto;
+  max-width: 260px;
+  object-fit: contain;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+
+// ---- nav bar --------------------------------------------------------------
+.reveal .d-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.reveal .d-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 11px;
+  border-radius: 3px;
+  font-size: var(--d-nav-font);
+  color: var(--d-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.reveal .d-nav-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--d-muted);
+  border: 1.5px solid currentColor;
+  flex: 0 0 auto;
+}
+
+.reveal .d-nav-item:hover {
+  color: var(--d-accent);
+  background: var(--d-accent-pale);
+}
+
+.reveal .d-nav-item.visited {
+  color: var(--d-ink);
+}
+
+.reveal .d-nav-item.active {
+  color: #fff;
+  background: var(--d-accent);
+  border-color: var(--d-accent);
+}
+
+.reveal .d-nav-item.active .d-nav-num {
+  color: #fff;
+}
+
+.reveal .d-nav-item.is-backup {
+  color: var(--d-muted);
+  background: var(--d-accent-pale);
+  border-color: var(--d-rule);
+}
+
+// ---- footer ---------------------------------------------------------------
+.reveal .d-footer {
+  bottom: 0;
+  height: var(--d-footer-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--d-pad-x);
+  font-size: var(--d-footer-font);
+  color: var(--d-muted);
+  border-top: 1px solid var(--d-rule);
+  background: var(--d-bg);
+}
+
+.reveal .d-footer-page {
+  font-variant-numeric: tabular-nums;
+}
+
+// ---------------------------------------------------------------------------
+// Title slide
+// ---------------------------------------------------------------------------
+.reveal .slides section[data-title-slide] {
+  padding: 74px 96px 64px;
+  text-align: center;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+// The title slide's heading exists only to open the slide; it has no text.
+.reveal .slides section > h2:empty,
+.reveal .slides section[data-title-slide] > h2 {
+  display: none;
+}
+
+.reveal .d-title-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
+  width: 100%;
+}
+
+.reveal .d-title-main {
+  font-size: 62px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--d-ink);
+  max-width: 92%;
+  margin: 0;
+}
+
+.reveal .d-title-kicker {
+  margin-top: 16px;
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--d-muted);
+}
+
+// The centered box holding candidate, committee, and affiliation.
+.reveal .d-title-card {
+  margin: 34px auto;
+  padding: 34px 56px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--d-rule);
+  border-top: 4px solid var(--d-accent);
+  border-radius: 4px;
+  box-shadow: 0 2px 18px rgba(0, 0, 0, 0.06);
+  max-width: 1080px;
+}
+
+.reveal .d-candidate {
+  font-size: 44px;
+  font-weight: 700;
+  color: var(--d-accent);
+  line-height: 1.15;
+}
+
+.reveal .d-affiliation {
+  margin-top: 10px;
+  font-size: 26px;
+  color: var(--d-ink);
+  line-height: 1.3;
+}
+
+.reveal .d-date {
+  margin-top: 8px;
+  font-size: 24px;
+  color: var(--d-muted);
+}
+
+.reveal .d-committee-label {
+  margin-top: 24px;
+  font-size: 20px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--d-muted);
+}
+
+.reveal .d-committee {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 40px;
+  font-size: 26px;
+  color: var(--d-ink);
+}
+
+.reveal .d-committee-role {
+  color: var(--d-muted);
+  font-size: 0.82em;
+}
+
+.reveal .d-title-logos {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 64px;
+  width: 100%;
+}
+
+.reveal .d-title-logos img {
+  width: auto;
+  object-fit: contain;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+// ---------------------------------------------------------------------------
+// Citations
+// ---------------------------------------------------------------------------
+.reveal .cite {
+  font-size: 0.82em;
+  color: var(--d-ink);
+  white-space: nowrap;
+}
+
+.reveal .cite-venue {
+  font-style: italic;
+}
+
+.reveal .cite-note {
+  color: var(--d-muted);
+}
+
+.reveal .cite-self {
+  font-weight: 700;
+}
+
+.reveal .cite-label {
+  display: inline-block;
+  font-size: 0.78em;
+  font-weight: 700;
+  color: var(--d-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal .cite-inline .cite-label {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--d-muted);
+}
+
+.reveal .cite-missing {
+  color: #b00020;
+  font-weight: 700;
+}
+
+// ---------------------------------------------------------------------------
+// Chapter outline / transition slide
+// ---------------------------------------------------------------------------
+// The generated transition slide needs an h2 so that Quarto starts a new slide,
+// but "Outline" is redundant next to the outline itself and costs ~70px of the
+// height budget, which the outline needs.
+.reveal .slides section[data-slide-kind="outline"] > h2,
+.reveal .slides section > h2.d-outline-slide {
+  display: none;
+}
+
+.reveal .d-outline {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  width: 100%;
+  // Set by the fit-to-box pass in defense.js when the outline is taller than the
+  // space available; 1 otherwise.
+  transform: scale(var(--d-outline-fit, 1));
+  transform-origin: center center;
+}
+
+.reveal .d-outline-block {
+  padding: 6px 20px 6px 22px;
+  border-left: 4px solid var(--d-accent);
+  background: transparent;
+  transition: opacity 0.2s ease;
+}
+
+.reveal .d-outline-block.dim {
+  border-left-color: var(--d-rule);
+  opacity: 0.4;
+}
+
+.reveal .d-outline-block.active {
+  background: var(--d-accent-pale);
+  border-left-color: var(--d-accent);
+}
+
+.reveal .d-outline-block.is-not-covered {
+  border-left-style: dashed;
+}
+
+.reveal .d-outline-heading {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--d-ink);
+  line-height: 1.15;
+}
+
+.reveal .d-outline-block.dim .d-outline-heading {
+  color: var(--d-muted);
+}
+
+.reveal .d-outline-papers {
+  list-style: none;
+  margin: 4px 0 0 0;
+  padding: 0;
+}
+
+.reveal .d-outline-papers li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  font-size: 25px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.reveal .d-outline-papers .cite {
+  font-size: 1em;
+}
+
+.reveal .d-outline-papers .cite-label {
+  flex: 0 0 auto;
+  min-width: 62px;
+}
+
+// ---------------------------------------------------------------------------
+// Chapter divider / section slides
+// ---------------------------------------------------------------------------
+.reveal .d-divider-eyebrow {
+  font-size: 24px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--d-muted);
+}
+
+.reveal .d-divider-title {
+  margin-top: 12px;
+  font-size: 56px;
+  font-weight: 700;
+  line-height: 1.12;
+  color: var(--d-ink);
+}
+
+.reveal .d-divider-rule {
+  margin-top: 22px;
+  width: 180px;
+  height: 4px;
+  background: var(--d-accent);
+}
+
+// ---------------------------------------------------------------------------
+// "Next chapter" slide
+// ---------------------------------------------------------------------------
+.reveal .d-next {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+}
+
+.reveal .d-next-eyebrow {
+  font-size: 26px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--d-muted);
+}
+
+.reveal .d-next-company {
+  margin-top: 10px;
+  font-size: 72px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--d-accent);
+}
+
+.reveal .d-next-role {
+  margin-top: 8px;
+  font-size: 32px;
+  color: var(--d-ink);
+}
+
+.reveal .d-next-logo {
+  margin-top: 34px;
+}
+
+.reveal .d-next-logo img {
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  object-fit: contain;
+}
+
+.reveal .d-next-note {
+  margin-top: 30px;
+  max-width: 74%;
+  font-size: 27px;
+  line-height: 1.35;
+  color: var(--d-muted);
+}
+
+// ---------------------------------------------------------------------------
+// Figures, videos, and stacked media blocks
+// ---------------------------------------------------------------------------
+.reveal .d-media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  padding-top: var(--d-pad-top, 0);
+  padding-bottom: var(--d-pad-bottom, 0);
+}
+
+.reveal .d-media img,
+.reveal .d-media video,
+.reveal .d-media object,
+.reveal .d-media embed {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: 100%;
+  width: var(--d-media-width, auto);
+  height: auto;
+  object-fit: contain;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+// A media block that should soak up all remaining vertical space (the
+// image-only case) shrinks to fit rather than overflowing the slide.
+// flex-basis 0 gives the block a definite height once laid out, which is what
+// lets `max-height: 100%` on the image shrink a tall figure to fit.
+.reveal .d-media.d-media-fill {
+  flex: 1 1 0%;
+  min-height: 0;
+}
+
+.reveal .d-media.d-media-fill img,
+.reveal .d-media.d-media-fill video,
+.reveal .d-media.d-media-fill object {
+  max-height: 100%;
+  min-height: 0;
+}
+
+.reveal .d-media-caption {
+  margin-top: 10px;
+  font-size: 0.66em;
+  color: var(--d-muted);
+  text-align: center;
+  max-width: 88%;
+}
+
+.reveal .d-media-missing {
+  padding: 24px 30px;
+  border: 2px dashed #b00020;
+  color: #b00020;
+  font-size: 0.7em;
+  text-align: center;
+}
+
+// ---- photo collage --------------------------------------------------------
+.reveal .d-collage {
+  display: grid;
+  grid-template-columns: repeat(var(--d-collage-cols, 4), 1fr);
+  gap: var(--d-collage-gap, 12px);
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: center;
+}
+
+.reveal .d-collage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 3px;
+  margin: 0;
+  border: 0;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.12);
+  background: none;
+}
+
+// ---------------------------------------------------------------------------
+// Backup contributions slides
+// ---------------------------------------------------------------------------
+.reveal .d-contrib-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--d-rule);
+}
+
+.reveal .d-contrib-title {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--d-ink);
+}
+
+.reveal .d-contrib-authors {
+  margin-top: 10px;
+  font-size: 25px;
+  line-height: 1.3;
+  color: var(--d-ink);
+}
+
+.reveal .d-contrib-meta {
+  margin-top: 8px;
+  font-size: 24px;
+  color: var(--d-muted);
+}
+
+.reveal .d-contrib-role {
+  margin-top: 6px;
+  font-size: 24px;
+  font-style: italic;
+  color: var(--d-muted);
+}
+
+.reveal .d-contrib-label {
+  float: right;
+  margin-left: 18px;
+  padding: 3px 12px;
+  border-radius: 3px;
+  background: var(--d-accent);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.reveal .d-contrib-list {
+  margin: 20px 0 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reveal .d-contrib-list li {
+  position: relative;
+  margin: 12px 0;
+  padding-left: 30px;
+  font-size: 28px;
+  line-height: 1.3;
+}
+
+.reveal .d-contrib-list li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0.52em;
+  width: 9px;
+  height: 9px;
+  background: var(--d-accent);
+  border-radius: 50%;
+}
+
+// ---------------------------------------------------------------------------
+// Small content helpers usable from any slide
+// ---------------------------------------------------------------------------
+.reveal .muted {
+  color: var(--d-muted);
+}
+.reveal .accent {
+  color: var(--d-accent);
+}
+.reveal .lead {
+  font-size: 1.18em;
+  line-height: 1.35;
+}
+.reveal .small {
+  font-size: 0.82em;
+}
+.reveal .center {
+  text-align: center;
+}
+
+.reveal .d-callout {
+  padding: 18px 24px;
+  border-left: 4px solid var(--d-accent);
+  background: var(--d-accent-pale);
+}
+
+.reveal ul,
+.reveal ol {
+  margin-left: 1.1em;
+}
+
+.reveal li {
+  margin: 0.28em 0;
+}
+
+.reveal .columns {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  width: 100%;
+}
+
+// Keep reveal from adding frames/shadows to images by default.
+.reveal section img,
+.reveal section video {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}

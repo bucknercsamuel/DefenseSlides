@@ -1,0 +1,34 @@
+<!-- =========================================================================
+Chapter 2 — backup slides
+
+{{< contributions 2 >}} generates one slide per paper listed for chapter 2 in
+config/chapters.yml, each showing the full title, full author list, venue, year,
+and the bullets from config/contributions.yml. Labels like [2.1] make these easy
+to point at during Q&A.
+
+Add as many extra backup slides as you like after it.
+========================================================================== -->
+
+{{< backup-divider 2 >}}
+
+{{< contributions 2 >}}
+
+## Derivation
+
+$$
+\begin{aligned}
+\mathcal{L}(\vect{\theta})
+  &= \E\big[\, \norm{\state - \hat{\state}(\vect{\theta})}^2 \,\big] \\
+  &= \tr\!\big(\mat{\Sigma}\big) + \norm{\vect{b}(\vect{\theta})}^2
+\end{aligned}
+$$
+
+## Full Pipeline Reference
+
+{{< fig @2/pipeline.pdf page=5 width=82% >}}
+
+## Additional Experiments
+
+- Extra experiment one
+- Extra experiment two
+- Extra experiment three

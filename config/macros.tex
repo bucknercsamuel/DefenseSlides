@@ -1,0 +1,38 @@
+% =============================================================================
+% Math macros available on every slide.
+%
+% Plain LaTeX \newcommand / \renewcommand / \DeclareMathOperator, one per line.
+% These are injected into MathJax at load time, so they work in $...$ and $$...$$
+% anywhere in the deck. Comment lines starting with % are stripped.
+%
+% \DeclareMathOperator is emulated: it becomes \operatorname{...}.
+% =============================================================================
+
+% ---- sets and spaces --------------------------------------------------------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Sset}{\mathcal{S}}
+\newcommand{\Aset}{\mathcal{A}}
+
+% ---- vectors and matrices ---------------------------------------------------
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+\newcommand{\T}{^{\mathsf{T}}}
+\newcommand{\inv}{^{-1}}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+
+% ---- probability ------------------------------------------------------------
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Normal}{\mathcal{N}}
+
+% ---- operators --------------------------------------------------------------
+\DeclareMathOperator{\argmin}{arg\,min}
+\DeclareMathOperator{\argmax}{arg\,max}
+\DeclareMathOperator{\tr}{tr}
+
+% ---- domain-specific placeholders (TODO: replace) ---------------------------
+\newcommand{\state}{\vect{x}}
+\newcommand{\control}{\vect{u}}
+\newcommand{\obs}{\vect{z}}

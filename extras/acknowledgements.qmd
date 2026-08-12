@@ -1,0 +1,20 @@
+<!-- =========================================================================
+Acknowledgements.
+
+{{< collage >}} builds a grid from every image in a folder, sorted by filename.
+Drop photos into extras/media/collage/ and they appear automatically. You can also
+pass an explicit list: {{< collage "@extras/a.png,@extras/b.png" cols=2 >}}
+========================================================================== -->
+
+## Acknowledgements
+
+Advisor, committee, labmates, collaborators, funding sources, family. Keep the text
+short; the collage does the work.
+
+{{< collage @extras/collage cols=4 gap=14px >}}
+
+## Thank You
+
+::: {.center}
+[Questions]{.accent}
+:::

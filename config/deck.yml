@@ -1,0 +1,139 @@
+# =============================================================================
+# Deck-level configuration. Everything here is placeholder text except the
+# structural settings; replace the strings marked TODO.
+# =============================================================================
+
+talk:
+  # TODO: real dissertation title. Line breaks can be forced with <br>.
+  title: "Interaction-Aware Trajectory Optimization:<br>Perception and Contact for Autonomous Systems"
+  # Gray line directly under the title on the title slide.
+  subtitle: "Ph.D. Defense"
+  # TODO: defense date.
+  date: "October 20, 2026"
+  # Bottom-left text on every non-title slide.
+  footer: "Samuel Buckner's Ph.D. Defense"
+
+candidate:
+  name: "Samuel Buckner"
+  # Any author-list spelling that means "you". Used to decide where to truncate
+  # an author list and which name to bold. Surname-first and first-last both work.
+  aliases:
+    - "Buckner, Samuel"
+    - "Buckner, Samuel J."
+    - "Buckner, S."
+    - "Samuel Buckner"
+    - "S. Buckner"
+
+# TODO: real affiliation. Shown in the centered box on the title slide.
+affiliation: "Department of Aeronautics & Astronautics<br>University of Washington"
+
+# TODO: real committee. `role` is optional and rendered in gray after the name.
+committee:
+  - name: "Behcet Acikmese"
+    role: "Chair"
+  - name: "Mehran Mesbahi"
+    role: ""
+  - name: "Karen Leung"
+    role: ""
+  - name: "Aleksandr Aravkin"
+    role: ""
+  - name: "Purnanand Elango"
+    role: ""
+  - name: "Abhishek Gupta"
+    role: "GSR"
+
+# Logos in a row along the bottom of the title slide. `height` is in rem.
+# TODO: replace the placeholder files in extras/media/.
+title_logos:
+  - src: "extras/media/logo-university.svg"
+    height: 3.2
+  - src: "extras/media/logo-lab.svg"
+    height: 3.2
+
+# Single logo pinned to the right end of the banner on every non-title slide.
+banner_logo:
+  src: "extras/media/logo-university.svg"
+  height: 2.0
+
+# Full-bleed background for the title slide. Set to "" for a plain background.
+title_background: "extras/media/title-background.svg"
+
+# -----------------------------------------------------------------------------
+# The "Next Chapter" slide, rendered by {{< next-chapter >}}.
+# -----------------------------------------------------------------------------
+next_chapter:
+  eyebrow: "Next Chapter"
+  company: "Starfish Space"                       # TODO
+  role: "GNC Engineer"              # TODO
+  logo: "extras/media/logo-next.png"
+  logo_height: 5.5
+  note: "One line on what you will be working on and why it follows from this work."
+
+# -----------------------------------------------------------------------------
+# Visual theme. Change `accent` and everything keyed to it follows.
+# -----------------------------------------------------------------------------
+theme:
+  accent: "#1F3A5F"          # deep navy placeholder
+  accent_light: "#3E6795"
+  accent_pale: "#E7ECF3"
+  ink: "#1A1A1A"             # body text
+  muted: "#8A8F98"           # "Ph.D. Defense" line, grayed chapters, footer
+  rule: "#D5D9DF"            # hairlines
+  background: "#FFFFFF"
+
+# -----------------------------------------------------------------------------
+# Layout geometry, in slide units on a 1600x900 canvas. Overrides the CSS
+# fallbacks in the extension theme; omit any key to keep the default.
+# -----------------------------------------------------------------------------
+layout:
+  pad_x: "64px"          # left/right margin for titles, content, and chrome
+  banner_h: "76px"       # top band holding the nav bar and logo
+  footer_h: "54px"
+  title_size: "46px"     # slide title
+  title_gap: "26px"      # space between slide title and content
+  nav_font: "19px"
+  footer_font: "19px"
+
+# -----------------------------------------------------------------------------
+# Fonts. The CMU Sans Serif faces live in assets/fonts (see
+# scripts/install_fonts.py). `embed: true` inlines them as base64 so the deck
+# renders identically on a machine that does not have the fonts installed;
+# set it to false for a much smaller HTML file if you will only present locally.
+# -----------------------------------------------------------------------------
+fonts:
+  enable: true
+  embed: true
+  family: "CMU Sans Serif"
+
+# -----------------------------------------------------------------------------
+# Fixed strings, collected here so the deck has no hardcoded English.
+# -----------------------------------------------------------------------------
+strings:
+  committee_label: "Doctoral Committee"
+  outline_title: "Dissertation Outline"
+  contributions_title: "Contributions"
+  backup_title: "Backup Slides"
+  backup: "Backup"
+  chapter_word: "Chapter"
+
+# -----------------------------------------------------------------------------
+# Citation rendering. Format: Chen, **Buckner** et al., *ICRA* 2023 — best paper
+# -----------------------------------------------------------------------------
+citations:
+  # Show the [2.1] style label on inline citations too (it always shows on the
+  # outline and contributions slides).
+  show_label_inline: true
+  # Show the short venue by default when the bib entry defines one.
+  show_venue: true
+  et_al: "et al."
+  # Separator before a note such as "submitted" or "best paper".
+  note_separator: " — "
+
+# -----------------------------------------------------------------------------
+# Media defaults, applied to {{< fig >}}, {{< pdfseq >}}, {{< vid >}}.
+# -----------------------------------------------------------------------------
+media:
+  default_width: "80%"       # of the content area
+  default_pad: "0.75rem"     # vertical padding above/below a figure block
+  pdf_format: "svg"          # "svg" (vector) or "png"; svg falls back to png
+  pdf_dpi: 300               # used for png rendering / fallback

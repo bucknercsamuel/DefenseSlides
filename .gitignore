@@ -1,0 +1,16 @@
+# Derived artifacts: regenerated on every render by scripts/prepare.py
+_generated/
+
+# Quarto render output
+defense.html
+defense_files/
+/.quarto/
+*.pdf.bak
+
+# Editors / OS
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
+
+**/*.quarto_ipynb

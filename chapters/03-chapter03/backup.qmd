@@ -1,0 +1,19 @@
+<!-- =========================================================================
+Chapter 3 — backup slides
+========================================================================== -->
+
+{{< backup-divider 3 >}}
+
+{{< contributions 3 >}}
+
+## Hyperparameters
+
+| Parameter | Value | Note |
+|:----------|------:|:-----|
+| Learning rate | 3e-4 | cosine schedule |
+| Batch size | 256 | |
+| Horizon | 40 | |
+
+## All Ablation Pages
+
+{{< pdfseq @3/figures.pdf pages="1-4" width=78% >}}

@@ -1,0 +1,83 @@
+# =============================================================================
+# The spine of the deck. This file drives:
+#   * which chapters are rendered at all (`enabled`)
+#   * the nav bar segments (`short`)
+#   * the chapter outline / transition slides (`title` + `papers`)
+#   * the backup contributions slides (`papers`)
+#
+# Layout budget: at most 2 papers per chapter, one rendered line each.
+# `papers` entries are bib keys from bib/references.bib. Optional per-deck
+# overrides: venue (short tag shown on slides), note (e.g. submitted,
+# in preparation, best paper). These override the bib entry's own fields.
+# =============================================================================
+
+chapters:
+  - number: 1
+    id: introduction
+    dir: chapters/01-introduction
+    short: "Introduction"
+    title: "Introduction"
+    enabled: true
+    # Chapter 1 is not listed on the outline slide, so it has no papers here.
+    papers: []
+    # No graying transition slide before the introduction.
+    divider: false
+
+  - number: 2
+    id: chapter02
+    dir: chapters/02-chapter02
+    short: "Set-Based Viewplanning"
+    title: "Set-Based Viewplanning"
+    enabled: true
+    papers:
+      - key: buckner2023alpha
+        venue: "ICRA"
+      - key: buckner2024beta
+        venue: "RA-L"
+        note: "best paper"
+
+  - number: 3
+    id: chapter03
+    dir: chapters/03-chapter03
+    short: "Active SLAM"  
+    title: "Active Simultaneous Localization and Mapping"  # TODO
+    enabled: true
+    papers:
+      - key: chen2023gamma
+        venue: "CoRL"
+      - key: buckner2025delta
+        venue: "IJRR"
+        note: "under review"
+
+  - number: 4
+    id: chapter04
+    dir: chapters/04-chapter04
+    short: "Graph-SCvx"  
+    title: "Graph Successive Convexification"
+    enabled: true
+    papers:
+      - key: buckner2026epsilon
+        venue: "ICRA"
+        note: "submitted"
+
+  - number: 5
+    id: chapter05
+    dir: chapters/05-chapter05
+    short: "CI-SCvx"  
+    title: "Contact-Implicit Successive Convexification"
+    enabled: true
+    papers:
+      - key: buckner2026zeta
+        venue: "RSS"
+        note: "in preparation"
+
+# Pseudo-chapter shown as the last block on the outline slide. It never gets a
+# nav bar segment, a transition slide, or backup slides. Max 2 lines.
+not_covered:
+  label: "NC"                  # label prefix, produces [NC.1], [NC.2]
+  title: "Not covered today"
+  papers:
+    - key: park2022eta
+      venue: "IROS"
+    - key: lee2021theta
+      venue: "T-RO"

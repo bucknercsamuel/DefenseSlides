@@ -1,0 +1,59 @@
+# =============================================================================
+# Backup contributions slides. One slide is generated per paper listed in
+# config/chapters.yml, in chapter order, by {{< contributions N >}}.
+#
+# Key = bib key. `contributions` is a free-form list of bullets; each becomes one
+# line on the slide. Keep to ~5 bullets so the slide stays readable.
+# `role` is optional and rendered as a gray line under the author list.
+# =============================================================================
+
+contributions:
+  buckner2023alpha:
+    role: "Second author; led the placeholder subsystem and all hardware experiments."
+    contributions:
+      - "Formulated the placeholder estimator and proved its convergence."
+      - "Implemented the real-time pipeline running at 200 Hz on embedded hardware."
+      - "Designed and ran the 40-trial hardware validation campaign."
+
+  buckner2024beta:
+    role: "First author."
+    contributions:
+      - "Derived the placeholder control law and its stability certificate."
+      - "Built the simulation benchmark used throughout the chapter."
+      - "Wrote the manuscript; presented at the conference."
+
+  chen2023gamma:
+    role: "Third author; contributed the placeholder analysis."
+    contributions:
+      - "Contributed the sensitivity analysis in Section IV."
+      - "Reproduced all baselines for the comparison study."
+
+  buckner2025delta:
+    role: "First author."
+    contributions:
+      - "Unified the two prior methods under a single placeholder framework."
+      - "Extended the theory to the constrained setting."
+      - "Ran the ablation study across five task families."
+
+  buckner2026epsilon:
+    role: "First author."
+    contributions:
+      - "Proposed the placeholder architecture."
+      - "Collected the 12-hour dataset used for training."
+
+  buckner2026zeta:
+    role: "First author."
+    contributions:
+      - "Ongoing: placeholder formulation and preliminary results."
+
+  # Papers listed under `not_covered` do not get contributions slides by default,
+  # but you can add them here and call {{< contributions nc >}} in the backup.
+  park2022eta:
+    role: "Fourth author."
+    contributions:
+      - "Contributed the placeholder calibration procedure."
+
+  lee2021theta:
+    role: "Second author."
+    contributions:
+      - "Contributed the placeholder identification experiments."

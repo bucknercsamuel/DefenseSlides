@@ -1,0 +1,16 @@
+<!-- =========================================================================
+Chapter 4 — backup slides
+========================================================================== -->
+
+{{< backup-divider 4 >}}
+
+{{< contributions 4 >}}
+
+## Implementation Details
+
+- Detail one
+- Detail two
+
+## Extra Rollouts
+
+{{< vid @4/rollout.mp4 width=64% controls=true >}}

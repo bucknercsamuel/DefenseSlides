@@ -1,0 +1,26 @@
+<!-- =========================================================================
+Chapter 1 — backup slides
+
+{{< backup-divider 1 >}} emits the divider that separates this chapter's backup
+from the previous one. Chapter 1 lists no papers, so there is no
+{{< contributions 1 >}} call here; add one if you ever give it papers.
+
+Everything below is excluded from the x/y page counter.
+========================================================================== -->
+
+{{< backup-divider 1 >}}
+
+## Related Work in Detail
+
+- Extended related-work point one
+- Extended related-work point two
+
+## Notation Reference
+
+$$
+\begin{aligned}
+\state &\in \R^{n} && \text{state} \\
+\control &\in \Aset && \text{control input} \\
+\obs &\in \R^{m} && \text{observation}
+\end{aligned}
+$$

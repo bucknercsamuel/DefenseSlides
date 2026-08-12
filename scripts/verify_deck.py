@@ -20,6 +20,15 @@ HTML = ROOT / "defense.html"
 
 SECTION_RE = re.compile(r"<section\b([^>]*)>", re.IGNORECASE)
 ATTR_RE = re.compile(r'([\w:-]+)\s*=\s*"([^"]*)"')
+MISSING_CITE_RE = re.compile(r'cite-missing[^>]*>\s*\[\?\?\s*([^\]]+)\]')
+
+# Bib keys that are knowingly unresolved, kept in the deck as visible reminders.
+# They are reported as pending rather than failing, so that a citation breaking by
+# accident is still a hard failure instead of being lost in expected noise.
+PENDING_CITES = {
+    "smith2019external",   # introduction: external baseline, reference not chosen yet
+    "lee2021theta",        # introduction: own-paper example, reference not chosen yet
+}
 
 
 def attrs_of(tag: str) -> dict[str, str]:
@@ -57,8 +66,15 @@ def main() -> int:
           f"macros@{macro_pos} slides@{first_slide}")
 
     print("\nleaked syntax")
-    for token in ("{{<", "d-marker", "cite-missing", "d-media-missing"):
+    for token in ("{{<", "d-marker", "d-media-missing"):
         check(token not in doc, f"no {token!r} left in output")
+
+    unresolved = {k.strip() for k in MISSING_CITE_RE.findall(doc)}
+    unexpected = sorted(unresolved - PENDING_CITES)
+    check(not unexpected, "no unresolved citations", ", ".join(unexpected))
+    pending = sorted(unresolved & PENDING_CITES)
+    if pending:
+        print(f"  [todo] {len(pending)} citation(s) pending by choice  {', '.join(pending)}")
 
     print("\ntitle slide")
     title = [s for s in slides if "data-title-slide" in s]

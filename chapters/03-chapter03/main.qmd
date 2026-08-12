@@ -33,4 +33,4 @@ PNG, JPG, and SVG work exactly like PDF pages.
 
 {{< fig @3/figures.pdf page=4 width=70% >}}
 
-[Discussed in {{< cite chen2023gamma >}}; extended in {{< cite buckner2025delta >}}]{.muted .small}
+[Discussed in {{< cite buckner2026actslam >}}]{.muted .small}

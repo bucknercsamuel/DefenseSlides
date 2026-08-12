@@ -22,6 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -92,10 +93,55 @@ def _split_top_level(text: str, sep: str = ",") -> list[str]:
     return [p.strip() for p in parts if p.strip()]
 
 
+# LaTeX accent commands, as combining marks so that any base letter works. The
+# result is NFC-normalized, so `\c{c}` becomes a single "ç" rather than "c" plus a
+# floating cedilla.
+_COMBINING = {
+    "'": "\u0301", "`": "\u0300", "^": "\u0302", '"': "\u0308", "~": "\u0303",
+    "=": "\u0304", ".": "\u0307", "u": "\u0306", "v": "\u030c", "H": "\u030b",
+    "c": "\u0327", "k": "\u0328", "r": "\u030a", "d": "\u0323", "b": "\u0331",
+}
+# Standalone letter commands. Longest first so that \ss is not read as \s.
+_LETTERS = [
+    ("ss", "ß"), ("ae", "æ"), ("AE", "Æ"), ("oe", "œ"), ("OE", "Œ"),
+    ("aa", "å"), ("AA", "Å"), ("dh", "ð"), ("th", "þ"),
+    ("i", "\u0131"), ("j", "\u0237"), ("l", "ł"), ("L", "Ł"),
+    ("o", "ø"), ("O", "Ø"),
+]
+_ACCENT_BRACED = re.compile(r"\\([\'`^\"~=.uvHckrdb])\s*\{(\\?[^{}])\}")
+_ACCENT_BARE = re.compile(r"\\([\'`^\"~=.])\s*(\w)")
+_ACCENT_WORD = re.compile(r"\\([uvHckrdb])\s+(\w)")
+
+
+def _latex_to_unicode(v: str) -> str:
+    """Decode the LaTeX escapes that show up in real bibliographies.
+
+    Without this, `A{\\c{c}}ikme{\\c{s}}e` reaches the slide as `A\\ccikme\\cse`,
+    which is a very visible way to misspell a committee member's name.
+    """
+    v = re.sub(r"\\([&%$#_])", r"\1", v)
+    for cmd, char in _LETTERS:
+        v = re.sub(r"\\" + cmd + r"(?![A-Za-z])", char, v)
+
+    def accent(m: re.Match) -> str:
+        return m.group(2).lstrip("\\") + _COMBINING[m.group(1)]
+
+    for _ in range(3):  # nested forms such as \'{\i} need more than one pass
+        v, n = _ACCENT_BRACED.subn(accent, v)
+        v2, n2 = _ACCENT_WORD.subn(accent, v)
+        v, n3 = _ACCENT_BARE.subn(accent, v2)
+        if not (n or n2 or n3):
+            break
+    v = v.replace("---", "\u2014").replace("--", "\u2013")
+    return unicodedata.normalize("NFC", v.replace("~", " "))
+
+
 def _clean_value(value: str) -> str:
     v = value.strip()
     while (v.startswith("{") and v.endswith("}")) or (v.startswith('"') and v.endswith('"')):
         v = v[1:-1].strip()
+    # Decode before dropping braces: the braces are part of the escape syntax.
+    v = _latex_to_unicode(v)
     v = v.replace("{", "").replace("}", "")
     v = re.sub(r"\s*\n\s*", " ", v)
     return re.sub(r"\s{2,}", " ", v).strip()
@@ -484,19 +530,23 @@ def scan_media(deck_cfg: dict, aliases: dict[str, str]) -> dict:
 # Web fonts
 # ---------------------------------------------------------------------------
 
+# The fourth field is the font's own full name, needed for `local()`. Using the
+# bare family name there instead would resolve every weight to the installed
+# regular face, so bold and italic would silently render as regular.
 FONT_FACES = [
-    ("cmunss.ttf", "400", "normal"),
-    ("cmunsx.ttf", "700", "normal"),
-    ("cmunsi.ttf", "400", "italic"),
-    ("cmunso.ttf", "700", "italic"),
+    ("cmunss.ttf", "400", "normal", "CMU Sans Serif Medium"),
+    ("cmunsx.ttf", "700", "normal", "CMU Sans Serif Bold"),
+    ("cmunsi.ttf", "400", "italic", "CMU Sans Serif Medium Italic"),
+    ("cmunso.ttf", "700", "italic", "CMU Sans Serif Bold Oblique"),
 ]
 
 
 def build_fonts_css(deck_cfg: dict) -> str:
     """@font-face rules for CMU Sans Serif.
 
-    `local()` comes first so an installed copy is used at zero cost; the embedded
-    base64 copy is the fallback that makes the deck portable to any machine.
+    The embedded copy comes first and `local()` is only the fallback. Ordering it
+    the other way meant the browser matched an installed face by family name for
+    every rule, which quietly collapsed all four weights onto the regular face.
     """
     fcfg = deck_cfg.get("fonts", {}) or {}
     if not fcfg.get("enable", True):
@@ -506,9 +556,9 @@ def build_fonts_css(deck_cfg: dict) -> str:
     src_dir = ROOT / "assets" / "fonts"
 
     rules = []
-    for filename, weight, style in FONT_FACES:
+    for filename, weight, style, face_name in FONT_FACES:
         path = src_dir / filename
-        sources = [f'local("{family}")']
+        sources = []
         if embed:
             if not path.exists():
                 warn(f"font {filename} not in assets/fonts; run scripts/install_fonts.py")
@@ -517,6 +567,7 @@ def build_fonts_css(deck_cfg: dict) -> str:
 
                 b64 = base64.b64encode(path.read_bytes()).decode("ascii")
                 sources.append(f'url("data:font/ttf;base64,{b64}") format("truetype")')
+        sources.append(f'local("{face_name}")')
         rules.append(
             "@font-face{"
             f'font-family:"{family}";'

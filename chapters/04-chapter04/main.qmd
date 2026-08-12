@@ -33,4 +33,4 @@ The observation you want the committee to take away.
 | Prior work | 0.55 | 96 | 2.4 |
 | **Ours** | **0.71** | **62** | **1.6** |
 
-[Submitted as {{< cite buckner2026epsilon >}}]{.muted .small}
+[Built on {{< cite hayner2023halo >}}; submitted as {{< cite buckner2026graphscvx >}}]{.muted .small}

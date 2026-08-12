@@ -19,6 +19,8 @@ candidate:
   # an author list and which name to bold. Surname-first and first-last both work.
   aliases:
     - "Buckner, Samuel"
+    - "Buckner, Samuel C"
+    - "Buckner, Samuel C."
     - "Buckner, Samuel J."
     - "Buckner, S."
     - "Samuel Buckner"
@@ -63,11 +65,23 @@ title_background: "extras/media/title-background.svg"
 # -----------------------------------------------------------------------------
 next_chapter:
   eyebrow: "Next Chapter"
-  company: "Starfish Space"                       # TODO
-  role: "GNC Engineer"              # TODO
-  logo: "extras/media/logo-next.png"
+  company: "Starfish Space"
+  role: "GNC Engineer"
+  logo: "extras/media/logo-next.svg"
   logo_height: 5.5
   note: "One line on what you will be working on and why it follows from this work."
+
+# # -----------------------------------------------------------------------------
+# # Visual theme. Change `accent` and everything keyed to it follows.
+# # -----------------------------------------------------------------------------
+# theme:
+#   accent: "#e48c65"          # deep navy placeholder
+#   accent_light: "#e48c65"
+#   accent_pale: "#e48c65"
+#   ink: "#1A1A1A"             # body text
+#   muted: "#dbad8d"           # "Ph.D. Defense" line, grayed chapters, footer
+#   rule: "#e48c65"            # hairlines
+#   background: "#FFFFFF"
 
 # -----------------------------------------------------------------------------
 # Visual theme. Change `accent` and everything keyed to it follows.

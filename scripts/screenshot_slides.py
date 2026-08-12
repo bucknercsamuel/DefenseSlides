@@ -56,10 +56,15 @@ PROBE = """
       if(!el){ lines.push(name + ' = MISSING'); return; }
       var cs = getComputedStyle(el), r = el.getBoundingClientRect();
       var over = el.scrollHeight - el.clientHeight;
+      // Insets are measured against the slide shell, so equal L/R means centered.
+      var p = (document.querySelector('.reveal .slides > section.present')
+        || document.body).getBoundingClientRect();
+      var L = Math.round(r.left - p.left), R = Math.round(p.right - r.right);
       lines.push(name + ': ' + Math.round(r.width) + 'x' + Math.round(r.height)
         + ' top=' + Math.round(r.top) + ' bottom=' + Math.round(r.bottom)
-        + ' disp=' + cs.display + ' grow=' + cs.flexGrow
-        + ' minH=' + cs.minHeight + ' just=' + cs.justifyContent
+        + ' L=' + L + ' R=' + R + (Math.abs(L - R) > 1 ? ' OFF-CENTER' : '')
+        + ' disp=' + cs.display + ' just=' + cs.justifyContent
+        + ' weight=' + cs.fontWeight
         + (over > 1 ? '  OVERFLOW=' + over + 'px' : ''));
     }
     // Everything is reported in CSS px; divide by the reveal scale for slide units.
@@ -73,6 +78,10 @@ PROBE = """
     info('h2      ', sec && sec.querySelector(':scope > h2'));
     info('body    ', sec && sec.querySelector(':scope > .slide-body'));
     info('outline ', sec && sec.querySelector('.d-outline'));
+    ['.d-title-wrap', '.d-title-main', '.d-title-kicker', '.d-title-card',
+     '.d-title-logos'].forEach(function (sel) {
+      if (sec && sec.querySelector(sel)) info(sel.replace('.d-title-', 't:'), sec.querySelector(sel));
+    });
     var blocks = sec ? sec.querySelectorAll('.d-outline-block') : [];
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];

@@ -62,4 +62,4 @@ Column layouts work with Quarto's usual syntax.
 2. Second takeaway
 3. What it sets up for the next chapter
 
-[Papers behind this chapter: {{< cite buckner2023alpha >}} and {{< cite buckner2024beta >}}]{.muted .small}
+[Paper behind this chapter: {{< cite buckner2024constrained >}}]{.muted .small}

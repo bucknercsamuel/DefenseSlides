@@ -5,55 +5,65 @@
 # Key = bib key. `contributions` is a free-form list of bullets; each becomes one
 # line on the slide. Keep to ~5 bullets so the slide stays readable.
 # `role` is optional and rendered as a gray line under the author list.
+#
+# The keys and roles below match your real papers; the bullets are placeholders.
+# Replace every TODO with what you actually did on that paper — this is the slide
+# you will jump to when the committee asks "what was your contribution here?".
 # =============================================================================
 
 contributions:
-  buckner2023alpha:
-    role: "Second author; led the placeholder subsystem and all hardware experiments."
-    contributions:
-      - "Formulated the placeholder estimator and proved its convergence."
-      - "Implemented the real-time pipeline running at 200 Hz on embedded hardware."
-      - "Designed and ran the 40-trial hardware validation campaign."
-
-  buckner2024beta:
+  # --- Chapter 2 -------------------------------------------------------------
+  buckner2024constrained:
     role: "First author."
     contributions:
-      - "Derived the placeholder control law and its stability certificate."
-      - "Built the simulation benchmark used throughout the chapter."
-      - "Wrote the manuscript; presented at the conference."
+      - "TODO: the core formulation or algorithm you contributed."
+      - "TODO: implementation or experimental work."
+      - "TODO: what you wrote and presented."
 
-  chen2023gamma:
-    role: "Third author; contributed the placeholder analysis."
-    contributions:
-      - "Contributed the sensitivity analysis in Section IV."
-      - "Reproduced all baselines for the comparison study."
-
-  buckner2025delta:
+  # --- Chapter 3 -------------------------------------------------------------
+  buckner2026actslam:
     role: "First author."
     contributions:
-      - "Unified the two prior methods under a single placeholder framework."
-      - "Extended the theory to the constrained setting."
-      - "Ran the ablation study across five task families."
+      - "TODO: the core formulation or algorithm you contributed."
+      - "TODO: implementation or experimental work."
+      - "TODO: what you wrote and presented."
 
-  buckner2026epsilon:
+  # --- Chapter 4 -------------------------------------------------------------
+  hayner2023halo:
+    role: "Second author; equal contribution with the first author."
+    contributions:
+      - "TODO: which part of HALO was yours."
+      - "TODO: the experiments or analysis you ran."
+
+  buckner2026graphscvx:
     role: "First author."
     contributions:
-      - "Proposed the placeholder architecture."
-      - "Collected the 12-hour dataset used for training."
+      - "TODO: the graph successive convexification formulation."
+      - "TODO: implementation and benchmarking."
 
-  buckner2026zeta:
+  # --- Chapter 5 -------------------------------------------------------------
+  buckner2026cito:
     role: "First author."
     contributions:
-      - "Ongoing: placeholder formulation and preliminary results."
+      - "TODO: the GPU-accelerated continuous-time formulation."
+      - "TODO: the legged-locomotion results."
+
+  buckner2026cito2:
+    role: "First author."
+    contributions:
+      - "TODO: the multibody extension."
+      - "TODO: current status and preliminary results."
 
   # Papers listed under `not_covered` do not get contributions slides by default,
-  # but you can add them here and call {{< contributions nc >}} in the backup.
-  park2022eta:
-    role: "Fourth author."
+  # but you can add {{< contributions nc >}} in the backup section to include
+  # them. Worth filling in: these are the most likely "what about this paper?"
+  # questions, precisely because you will not have presented them.
+  shaffer2024implementation:
+    role: "Fifth author."
     contributions:
-      - "Contributed the placeholder calibration procedure."
+      - "TODO: your contribution to the lunar lander implementation and testing."
 
-  lee2021theta:
-    role: "Second author."
+  echigo2024dispersion:
+    role: "Third author."
     contributions:
-      - "Contributed the placeholder identification experiments."
+      - "TODO: your contribution to the dispersion-sensitive formulation."

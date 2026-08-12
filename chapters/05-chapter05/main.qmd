@@ -22,4 +22,4 @@ Closing framing for the chapter and the dissertation as a whole.
 This is the forward-looking statement that leads into the conclusion.
 :::
 
-[In preparation as {{< cite buckner2026zeta >}}]{.muted .small}
+[Appearing as {{< cite buckner2026cito >}}; extended in {{< cite buckner2026cito2 >}}]{.muted .small}

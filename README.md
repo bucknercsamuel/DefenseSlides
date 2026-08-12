@@ -187,7 +187,7 @@ smaller HTML file if you will only ever present locally.
 | Script | Purpose |
 |---|---|
 | `scripts/prepare.py` | Pre-render step, run automatically by Quarto. Parses the bib and config into `_generated/deck.json`, converts PDF pages, builds the font CSS. |
-| `scripts/verify_deck.py` | Structural checks on `defense.html`: leaked shortcode syntax, chapter binding, page numbering, missing media, and a slide-by-slide inventory. Run it after every render. |
+| `scripts/verify_deck.py` | Structural checks on `defense.html`: leaked shortcode syntax, chapter binding, page numbering, missing media, and a slide-by-slide inventory. Run it after every render. A citation whose bib key does not resolve is a hard failure, unless the key is listed in `PENDING_CITES` at the top of the script, in which case it is reported as `[todo]` — that is how a deliberate placeholder stays visible without masking a citation that broke by accident. |
 | `scripts/screenshot_slides.py` | Renders slides to PNG for visual review: `python scripts/screenshot_slides.py 5 12` or `--all`. Add `--probe` to overlay the computed geometry of the slide shell (box heights, flex properties, overflow) which is how the layout was tuned. |
 | `scripts/install_fonts.py` | Copies CMU Sans Serif into `assets/fonts/`. |
 | `scripts/make_placeholders.py` | Regenerates the placeholder logos, title background, multi-page PDF, and video. Delete once your real assets are in. |

@@ -282,8 +282,10 @@ html.print-pdf .reveal .slides section:not(.stack) {
   font-weight: 700;
   line-height: 1.1;
   color: var(--d-ink);
+  // `auto` side margins matter: max-width alone would leave this narrower box
+  // left-aligned, so the centered text inside it would sit left of true center.
   max-width: 92%;
-  margin: 0;
+  margin: 0 auto;
 }
 
 .reveal .d-title-kicker {

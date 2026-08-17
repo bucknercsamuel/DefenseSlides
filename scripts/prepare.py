@@ -442,6 +442,34 @@ def render_pdf_page(pdf: Path, rel_path: str, page: int, fmt: str, dpi: int) -> 
     return got.relative_to(ROOT).as_posix()
 
 
+ICON_EXTS = (".svg", ".png", ".jpg", ".jpeg", ".webp", ".pdf")
+
+
+def resolve_chapter_icon(chapter: dict, deck_cfg: dict) -> str | None:
+    """Locate chapters/<dir>/media/chpt_icon.{ext}; PDF icons are rasterized to page 1."""
+    d = chapter.get("dir")
+    if not d:
+        return None
+    media = ROOT / d / "media"
+    if not media.is_dir():
+        return None
+    found: Path | None = None
+    for ext in ICON_EXTS:
+        candidate = media / f"chpt_icon{ext}"
+        if candidate.exists():
+            found = candidate
+            break
+    if found is None:
+        return None
+    rel = found.relative_to(ROOT).as_posix()
+    if found.suffix.lower() != ".pdf":
+        return rel
+    mcfg = deck_cfg.get("media", {}) or {}
+    fmt = str(mcfg.get("pdf_format", "svg")).lower()
+    dpi = int(mcfg.get("pdf_dpi", 300))
+    return render_pdf_page(found, rel, 1, fmt, dpi) or None
+
+
 SHORTCODE_RE = re.compile(r"\{\{<\s*(fig|pdfseq|vid|collage)\s+(.*?)>\}\}", re.DOTALL)
 KWARG_RE = re.compile(r'([A-Za-z][\w-]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s]+))')
 
@@ -618,6 +646,8 @@ def main() -> int:
         return cit
 
     # Chapter papers get chapter-scoped labels: [2.1], [2.2], ...
+    # Technical chapters (2–5) also pick up chapters/<dir>/media/chpt_icon.{ext}
+    # for the outline stagger / chapter-opener hero.
     outline_blocks = []
     for ch in chapters:
         num = ch.get("number")
@@ -629,13 +659,18 @@ def main() -> int:
             cit = register(key, overrides, label)
             papers.append(key)
         if num != 1:
+            icon = resolve_chapter_icon(ch, deck)
             outline_blocks.append({
                 "kind": "chapter",
                 "number": num,
                 "id": ch.get("id"),
                 "heading": f"Chapter {num}. {ch.get('title', '')}",
                 "papers": papers,
+                "icon": icon,
             })
+            if not icon:
+                warn(f"chapter {num}: no media/chpt_icon.{{svg,png,jpg,webp,pdf}} — "
+                     f"outline will omit that icon")
 
     nc_label = str(not_covered.get("label", "NC"))
     nc_papers = []

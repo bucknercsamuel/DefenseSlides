@@ -132,6 +132,12 @@ def main() -> int:
           f"{doc.count('d-outline-block')} blocks")
     check("d-outline-block fragment" in doc, "introduction outline reveals sequentially")
     check("d-outline-block dim" in doc, "non-focused chapters grayed on transitions")
+    stagger_icons = len(re.findall(r'class="d-outline-icon(?:\s|")', doc))
+    check(stagger_icons >= 4, "outline stagger icons present", f"{stagger_icons} icons")
+    check(doc.count("d-outline-icon-hero") >= 4, "chapter-opener hero icons present",
+          f"{doc.count('d-outline-icon-hero')} heroes")
+    check(re.search(r'class="d-outline-icon\s+fragment"', doc) is not None,
+          "outline icons uncover with chapters")
     check(doc.count("cite-label") > 0, "citation labels rendered",
           f"{doc.count('cite-label')} labels")
     check("cite-self" in doc, "own name emphasized in citations")

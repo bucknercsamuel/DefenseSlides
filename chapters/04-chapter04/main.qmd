@@ -5,32 +5,3 @@ Demonstrates video, which takes the same placement arguments as figures.
 ========================================================================== -->
 
 {{< chapter 4 >}}
-
-## Overview
-
-{{< fig @4/overview.png width=76% >}}
-
-## Rollout
-
-<!-- autoplay/loop/muted/controls are all optional; data-autoplay=true hands the
-     playback trigger to reveal.js so it starts when the slide is reached. -->
-
-{{< vid @4/rollout.mp4 width=68% loop=true muted=true data-autoplay=true controls=false >}}
-
-## Video With Framing Text
-
-What to watch for in the clip below.
-
-{{< vid @4/rollout.mp4 width=52% pad-top=1rem pad-bottom=1rem fill=false controls=true >}}
-
-The observation you want the committee to take away.
-
-## Quantitative Comparison
-
-| Method | Metric A | Metric B | Metric C |
-|:-------|---------:|---------:|---------:|
-| Baseline | 0.42 | 118 | 3.1 |
-| Prior work | 0.55 | 96 | 2.4 |
-| **Ours** | **0.71** | **62** | **1.6** |
-
-[Built on {{< cite hayner2023halo >}}; submitted as {{< cite buckner2026graphscvx >}}]{.muted .small}

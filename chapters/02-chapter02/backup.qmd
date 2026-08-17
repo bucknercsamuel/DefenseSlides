@@ -32,3 +32,57 @@ $$
 - Extra experiment one
 - Extra experiment two
 - Extra experiment three
+
+## Problem Setup
+
+The problem is stated once, cleanly, with the notation the rest of the chapter uses.
+
+$$
+\min_{\control} \; \sum_{t=0}^{T} \norm{\mat{A}\state_t + \mat{B}\control_t}^2
+\quad \text{s.t.} \quad \state_{t+1} = f(\state_t, \control_t)
+$$
+
+## Figure Only
+
+<!-- One image, nothing else: it is centered in the space between the title and
+     the footer and shrinks to fit if it is too tall. -->
+
+{{< fig @2/example-figure.pdf page=1 width=76% >}}
+
+## Text Above and Below a Figure
+
+Framing sentence that sets up what the figure shows.
+
+{{< fig @2/example-figure.pdf page=1 width=58% pad-top=1.2rem pad-bottom=1.2rem fill=false >}}
+
+The takeaway sentence, which is the thing you will actually say out loud.
+
+## Pipeline, Step by Step
+
+<!-- A sequential walk-through: one slide per PDF page, no transition between
+     them, and a single frozen number in the footer's page counter. -->
+
+{{< pdfseq @2/pipeline.pdf pages="1-5" width=84% >}}
+
+## Results
+
+Column layouts work with Quarto's usual syntax.
+
+:::: {.columns}
+::: {.column width="52%"}
+- Result one, stated as an outcome
+- Result two
+- Result three
+:::
+::: {.column width="48%"}
+{{< fig @2/example-figure.pdf page=1 width=100% fill=false >}}
+:::
+::::
+
+## Takeaways
+
+1. First takeaway from this chapter
+2. Second takeaway
+3. What it sets up for the next chapter
+
+[Paper behind this chapter: {{< cite buckner2024constrained >}}]{.muted .small}

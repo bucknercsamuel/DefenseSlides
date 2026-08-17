@@ -9,38 +9,7 @@ slide; it just starts.
 {{< chapter 1 >}}
 
 ## Motivation
-
-Plain text is the default: a paragraph like this sits in the content area and is
-vertically centered in the space left over by the nav bar, the title, and the footer.
-
-- Bulleted claims work as usual
-- So does an inline citation: prior work [{{< cite smith2019external >}}]{.small} established the baseline
-- And a citation to one of your own papers: [{{< cite lee2021theta >}}]{.small}
-
-::: {.d-callout}
-Use a callout like this for the one sentence you want the committee to remember.
-:::
-
-## Research Question
-
-The math macros defined in `config/macros.tex` are available everywhere:
-
-$$
-\control^{\star} = \argmin_{\control \in \Aset} \; \E\big[\, \norm{\state - \hat{\state}}^2 \,\big], \qquad \state \in \R^{n}
-$$
-
-Inline math works too: the estimator $\hat{\state}$ maps $\obs \mapsto \R^{n}$, and
-$\Prob(\cdot)$ is shorthand for the induced distribution.
+{{< pdfseq @1/main.pdf pages="1-3" width=100% >}}
 
 ## Dissertation Outline
-
 {{< outline reveal=sequential >}}
-
-## Contributions of this Dissertation
-
-1. First high-level contribution, stated in one line
-2. Second high-level contribution
-3. Third high-level contribution
-4. Fourth high-level contribution
-
-[Each maps onto one technical chapter; backup slides carry the per-paper detail.]{.muted .small}

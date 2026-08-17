@@ -17,3 +17,23 @@ Chapter 5 — backup slides
 |:----------|:-------|
 | Submission | Month YYYY |
 | Camera ready | Month YYYY |
+
+## Concept
+
+{{< fig @5/concept.pdf page=1 width=76% >}}
+
+## Preliminary Results
+
+- First preliminary result
+- Second preliminary result
+- What remains to be done
+
+## Where This Is Going
+
+Closing framing for the chapter and the dissertation as a whole.
+
+::: {.d-callout}
+This is the forward-looking statement that leads into the conclusion.
+:::
+
+[Appearing as {{< cite buckner2026cito >}}; extended in {{< cite buckner2026cito2 >}}]{.muted .small}

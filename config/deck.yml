@@ -44,18 +44,21 @@ committee:
   - name: "Abhishek Gupta"
     role: "GSR"
 
-# Logos in a row along the bottom of the title slide. `height` is in rem.
-# TODO: replace the placeholder files in extras/media/.
+# Logos in a row along the bottom of the title slide. `height` is in rem
+# (root rem ≈ slide CSS px on the 1600×900 canvas).
 title_logos:
   - src: "extras/media/logo-university.svg"
-    height: 3.2
+    height: 5.0
   - src: "extras/media/logo-lab.svg"
-    height: 3.2
+    height: 5.0
 
-# Single logo pinned to the right end of the banner on every non-title slide.
-banner_logo:
-  src: "extras/media/logo-university.svg"
-  height: 2.0
+# Logos on every non-title slide: side by side, right-aligned, just below the
+# nav bar. ~3–4× the old single banner logo (was 2.0rem / 40px).
+banner_logos:
+  - src: "extras/media/logo-university.svg"
+    height: 5.0
+  - src: "extras/media/logo-lab.svg"
+    height: 5.0
 
 # Full-bleed background for the title slide. Set to "" for a plain background.
 title_background: "extras/media/title-background.svg"
@@ -71,28 +74,25 @@ next_chapter:
   logo_height: 5.5
   note: "One line on what you will be working on and why it follows from this work."
 
-# # -----------------------------------------------------------------------------
-# # Visual theme. Change `accent` and everything keyed to it follows.
-# # -----------------------------------------------------------------------------
-# theme:
-#   accent: "#e48c65"          # deep navy placeholder
-#   accent_light: "#e48c65"
-#   accent_pale: "#e48c65"
-#   ink: "#1A1A1A"             # body text
-#   muted: "#dbad8d"           # "Ph.D. Defense" line, grayed chapters, footer
-#   rule: "#e48c65"            # hairlines
-#   background: "#FFFFFF"
-
 # -----------------------------------------------------------------------------
 # Visual theme. Change `accent` and everything keyed to it follows.
+#
+# Active: burnt terracotta — same role structure as the navy theme (deep accent
+# for active nav / card bar / name, light for secondary, pale wash, cool-gray
+# muted text and hairlines so the orange stays the only warm signal).
+#
+# Alternatives (swap the block wholesale):
+#   Copper rust:  accent #A04A2C / light #C46B45 / pale #F4E6DC
+#   Warm amber:   accent #C46A1A / light #E08A3A / pale #F8ECD8
+#   Navy (old):   accent #1F3A5F / light #3E6795 / pale #E7ECF3
 # -----------------------------------------------------------------------------
 theme:
-  accent: "#1F3A5F"          # deep navy placeholder
-  accent_light: "#3E6795"
-  accent_pale: "#E7ECF3"
-  ink: "#1A1A1A"             # body text
-  muted: "#8A8F98"           # "Ph.D. Defense" line, grayed chapters, footer
-  rule: "#D5D9DF"            # hairlines
+  accent: "#B85A2A"
+  accent_light: "#D4784A"
+  accent_pale: "#F6E8DC"
+  ink: "#1A1A1A"
+  muted: "#8A8F98"
+  rule: "#D5D9DF"
   background: "#FFFFFF"
 
 # -----------------------------------------------------------------------------
@@ -107,6 +107,16 @@ layout:
   title_gap: "26px"      # space between slide title and content
   nav_font: "19px"
   footer_font: "19px"
+  # Outline chapter icons (chapters 2–5).
+  # Stagger (intro outline): brick layout — icon1 left, icon2 right starting at
+  # half the icon height down, icon3 left starting at the bottom of icon1 (+ y
+  # gap), icon4 right starting halfway down icon3, etc. If the pack is larger
+  # than the column, it scales down uniformly to fit.
+  outline_icon_stagger: "200px"       # icon size
+  outline_icon_stagger_x: "10px"      # horizontal gap between left and right columns
+  outline_icon_stagger_y: "10px"       # vertical gap between left-column pairs
+  # Hero (chapter opener): single icon on the right.
+  outline_icon_hero: "400px"
 
 # -----------------------------------------------------------------------------
 # Fonts. The CMU Sans Serif faces live in assets/fonts (see

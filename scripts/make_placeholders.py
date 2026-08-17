@@ -319,6 +319,31 @@ def make_multi_figure_pdf(path: Path, pages: int = 4) -> None:
 # Video
 # ---------------------------------------------------------------------------
 
+def make_chapter_icon(path: Path, chapter: int, label: str) -> None:
+    """Square chapter icon for the outline stagger / chapter-opener hero."""
+    if not should_write(path):
+        return
+    # Warm terracotta family so placeholders match the active theme.
+    fills = {
+        2: (184, 90, 42),
+        3: (212, 120, 74),
+        4: (160, 74, 44),
+        5: (196, 106, 26),
+    }
+    color = fills.get(chapter, (184, 90, 42))
+    w = h = 720
+    img = Image.new("RGB", (w, h), color)
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle([36, 36, w - 36, h - 36], radius=36,
+                        outline=(255, 255, 255), width=6)
+    d.text((w / 2, h / 2 - 40), f"Ch. {chapter}", font=font(92, True),
+           fill="white", anchor="mm")
+    d.text((w / 2, h / 2 + 70), label[:22], font=font(36),
+           fill=(255, 240, 230), anchor="mm")
+    img.save(path)
+    done(path)
+
+
 def make_video(path: Path, seconds: int = 6) -> None:
     if not should_write(path):
         return
@@ -358,17 +383,21 @@ def main() -> int:
     ch2 = ROOT / "chapters" / "02-chapter02" / "media"
     make_single_pdf(ch2 / "example-figure.pdf")
     make_pipeline_pdf(ch2 / "pipeline.pdf", steps=5)
+    make_chapter_icon(ch2 / "chpt_icon.png", 2, "Viewplanning")
 
     ch3 = ROOT / "chapters" / "03-chapter03" / "media"
     make_multi_figure_pdf(ch3 / "figures.pdf", pages=4)
     make_raster_figure(ch3 / "results.png")
+    make_chapter_icon(ch3 / "chpt_icon.png", 3, "Active SLAM")
 
     ch4 = ROOT / "chapters" / "04-chapter04" / "media"
     make_raster_figure(ch4 / "overview.png")
     make_video(ch4 / "rollout.mp4")
+    make_chapter_icon(ch4 / "chpt_icon.png", 4, "Graph-SCvx")
 
     ch5 = ROOT / "chapters" / "05-chapter05" / "media"
     make_single_pdf(ch5 / "concept.pdf")
+    make_chapter_icon(ch5 / "chpt_icon.png", 5, "CI-SCvx")
 
     for n in (1, 2, 3, 4, 5):
         name = "introduction" if n == 1 else f"chapter{n:02d}"

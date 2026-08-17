@@ -82,6 +82,21 @@ PROBE = """
      '.d-title-logos'].forEach(function (sel) {
       if (sec && sec.querySelector(sel)) info(sel.replace('.d-title-', 't:'), sec.querySelector(sel));
     });
+    var brand = document.querySelector('.d-brand-logos');
+    info('brand   ', brand);
+    if (brand) {
+      Array.prototype.forEach.call(brand.querySelectorAll('img'), function (img, i) {
+        info('  logo' + i + ' ', img);
+      });
+    }
+    var icons = sec ? sec.querySelector('.d-outline-icons') : null;
+    info('icons   ', icons);
+    if (icons) {
+      Array.prototype.forEach.call(icons.querySelectorAll('.d-outline-icon, .d-outline-icon-hero'),
+        function (el, i) {
+          info('  ic' + i + '   ', el);
+        });
+    }
     var blocks = sec ? sec.querySelectorAll('.d-outline-block') : [];
     for (var i = 0; i < blocks.length; i++) {
       var b = blocks[i];
@@ -109,13 +124,40 @@ PROBE = """
 </body>"""
 
 
-def make_probe_copy() -> Path:
-    """A copy of the deck with the probe injected, next to defense.html so that
-    its relative asset paths still resolve."""
+# Force every fragment visible so staggered builds can be screenshotted fully.
+SHOW_FRAGMENTS = """
+<script>
+(function(){
+  function show(){
+    document.querySelectorAll('.fragment').forEach(function(f){
+      f.classList.add('visible', 'current-fragment');
+      f.style.visibility = 'visible';
+      f.style.opacity = '1';
+    });
+  }
+  function whenReady(cb){
+    if (window.Reveal && Reveal.isReady && Reveal.isReady()) return cb();
+    if (window.Reveal && Reveal.on) return Reveal.on('ready', cb);
+    setTimeout(function(){ whenReady(cb); }, 25);
+  }
+  whenReady(show);
+})();
+</script>
+</body>"""
+
+
+def make_shot_copy(*, probe: bool = False, fragments: bool = False) -> Path | None:
+    """Optional deck copy with probe / all-fragments injects, next to defense.html."""
+    if not probe and not fragments:
+        return None
+    html = HTML.read_text(encoding="utf-8")
+    inject = ""
+    if fragments:
+        inject += SHOW_FRAGMENTS.replace("</body>", "")
+    if probe:
+        inject += PROBE.replace("</body>", "")
     target = ROOT / "_probe.html"
-    target.write_text(
-        HTML.read_text(encoding="utf-8").replace("</body>", PROBE), encoding="utf-8"
-    )
+    target.write_text(html.replace("</body>", inject + "</body>"), encoding="utf-8")
     return target
 
 
@@ -156,6 +198,8 @@ def main() -> int:
     ap.add_argument("--budget", type=int, default=6000, help="virtual time budget in ms")
     ap.add_argument("--probe", action="store_true",
                     help="overlay computed geometry of the slide shell")
+    ap.add_argument("--fragments", action="store_true",
+                    help="reveal every fragment before capturing (for staggered builds)")
     args = ap.parse_args()
 
     if not HTML.exists():
@@ -167,8 +211,14 @@ def main() -> int:
         return 1
 
     indices = list(range(slide_count())) if args.all else (args.slides or [0])
-    source = make_probe_copy() if args.probe else None
-    print(f"{Path(browser).name}, {len(indices)} slide(s)" + (" (probe)" if source else ""))
+    source = make_shot_copy(probe=args.probe, fragments=args.fragments)
+    tags = []
+    if args.probe:
+        tags.append("probe")
+    if args.fragments:
+        tags.append("fragments")
+    print(f"{Path(browser).name}, {len(indices)} slide(s)"
+          + (f" ({', '.join(tags)})" if tags else ""))
     ok = 0
     for i in indices:
         if shoot(browser, i, args.width, args.height, args.budget, source):

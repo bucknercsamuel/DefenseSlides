@@ -17,3 +17,31 @@ Chapter 3 — backup slides
 ## All Ablation Pages
 
 {{< pdfseq @3/figures.pdf pages="1-4" width=78% >}}
+
+## Approach
+
+Short framing paragraph.
+
+{{< fig @3/figures.pdf page=1 width=78% >}}
+
+## Ablation
+
+<!-- Same master PDF, different page. -->
+
+{{< fig @3/figures.pdf page=2 width=78% >}}
+
+## Hardware Results
+
+{{< fig @3/figures.pdf page=3 width=72% caption="Placeholder caption; captions are optional and render under the figure." >}}
+
+## Raster Figures
+
+PNG, JPG, and SVG work exactly like PDF pages.
+
+{{< fig @3/results.png width=70% >}}
+
+## Failure Cases
+
+{{< fig @3/figures.pdf page=4 width=70% >}}
+
+[Discussed in {{< cite buckner2026actslam >}}]{.muted .small}

@@ -29,6 +29,7 @@ still open. Update this file whenever a requirement or design decision changes.
 | D14 | Sequential outline build | First block visible on arrival so the slide is never blank; remaining blocks uncover one press at a time |
 | D15 | Outline overflow | Scale-to-fit via `--d-outline-fit` (floor 0.6) rather than clipping or scrolling |
 | D16 | "Not covered" | Outline slide only; no nav bar segment, no transition slide, no backup slides |
+| D17 | Chapter icons | `chapters/NN-*/media/chpt_icon.{svg,png,jpg,webp,pdf}` — staggered + fragment-synced on the intro outline; single hero on each chapter opener |
 
 ---
 

@@ -33,7 +33,7 @@ Everything you routinely change lives in `config/` and the chapter folders. You 
 to touch `_extensions/`.
 
 ```
-config/deck.yml           title, your name, committee, logos, theme colors, fonts, strings
+config/deck.yml           title, your name, committee, logos (`title_logos` + `banner_logos`), theme colors, fonts, strings
 config/chapters.yml       the spine: chapter titles, nav labels, papers, enable/disable
 config/contributions.yml  bullet points per paper for the backup contributions slides
 config/macros.tex         your \newcommand math macros
@@ -103,6 +103,24 @@ acknowledgements) highlight no segment.
 The outline is the tightest layout in the deck. It is tuned for **5 blocks × (1 title line + 2
 citation lines)**; past that it scales itself down to fit rather than running off the slide. Keep
 `short:` labels to about two words so the nav bar stays on one line.
+
+**Chapter icons.** Drop a file named `chpt_icon.{svg,png,jpg,webp,pdf}` in each technical
+chapter's `media/` folder (chapters 2–5). On the introduction outline they form a brick stagger
+on the right and uncover in lockstep with each chapter row. On each chapter's opening outline
+slide, that chapter's icon alone sits on the right. Configure in `config/deck.yml` under
+`layout:`:
+
+```yaml
+outline_icon_stagger: "160px"       # icon size
+outline_icon_stagger_x: "24px"      # horizontal gap (left column ↔ right column)
+outline_icon_stagger_y: "0px"       # vertical gap between left-column pairs
+outline_icon_hero: "400px"          # chapter-opener single icon
+```
+
+With `stagger_y: 0`, icon 2 starts halfway down icon 1 (on the right), icon 3 starts at the
+bottom of icon 1 (on the left), icon 4 halfway down icon 3 (on the right). If the pack is
+larger than the column, it scales down uniformly to fit. PDF icons use page 1 via the usual
+conversion path.
 
 ### Figures — `{{< fig >}}`
 

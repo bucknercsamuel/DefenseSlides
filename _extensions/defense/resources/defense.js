@@ -36,6 +36,26 @@
   // -------------------------------------------------------------------------
   // Build
   // -------------------------------------------------------------------------
+  function buildBrandLogos() {
+    // Right-aligned strip just under the nav bar. Accepts the new banner_logos
+    // list or a legacy single banner_logo.
+    var logos = deck.banner_logos;
+    if (!logos || !logos.length) {
+      var one = deck.banner_logo;
+      logos = one && one.src ? [one] : [];
+    }
+    var wrap = el("div", "d-chrome d-brand-logos");
+    logos.forEach(function (logo) {
+      if (!logo || !logo.src) return;
+      var img = document.createElement("img");
+      img.src = logo.src;
+      img.alt = "";
+      if (logo.height) img.style.height = logo.height + "rem";
+      wrap.appendChild(img);
+    });
+    return wrap;
+  }
+
   function buildChrome() {
     var banner = el("div", "d-chrome d-banner");
     var navEl = el("div", "d-nav");
@@ -56,16 +76,7 @@
     });
     banner.appendChild(navEl);
 
-    var logo = deck.banner_logo || {};
-    var logoWrap = el("div", "d-banner-logo");
-    if (logo.src) {
-      var img = document.createElement("img");
-      img.src = logo.src;
-      img.alt = "";
-      if (logo.height) img.style.height = logo.height + "rem";
-      logoWrap.appendChild(img);
-    }
-    banner.appendChild(logoWrap);
+    var brand = buildBrandLogos();
 
     var footer = el("div", "d-chrome d-footer");
     var talk = deck.talk || {};
@@ -73,11 +84,12 @@
     var page = el("div", "d-footer-page", "");
     footer.appendChild(page);
 
-    chrome = { banner: banner, nav: navEl, footer: footer, page: page };
+    chrome = { banner: banner, brand: brand, nav: navEl, footer: footer, page: page };
 
     var slides = document.querySelector(".reveal .slides");
     if (!slides) return;
     slides.appendChild(banner);
+    slides.appendChild(brand);
     slides.appendChild(footer);
   }
 
@@ -160,6 +172,7 @@
     slides.forEach(function (s) {
       if (s.classList.contains("d-title-slide")) return;
       var banner = chrome.banner.cloneNode(true);
+      var brand = chrome.brand ? chrome.brand.cloneNode(true) : null;
       var footer = chrome.footer.cloneNode(true);
       var current = s.dataset.chapter || "";
       Array.prototype.forEach.call(banner.querySelectorAll(".d-nav-item"), function (item) {
@@ -169,9 +182,11 @@
       var page = footer.querySelector(".d-footer-page");
       if (page) page.innerHTML = footerTextFor(s);
       s.appendChild(banner);
+      if (brand) s.appendChild(brand);
       s.appendChild(footer);
     });
     if (chrome.banner.parentNode) chrome.banner.parentNode.removeChild(chrome.banner);
+    if (chrome.brand && chrome.brand.parentNode) chrome.brand.parentNode.removeChild(chrome.brand);
     if (chrome.footer.parentNode) chrome.footer.parentNode.removeChild(chrome.footer);
   }
 
@@ -203,6 +218,30 @@
     });
   }
 
+  // Scale the brick-stagger pack so a large outline_icon_stagger still fits the
+  // right-hand column. Transform is ignored by offsetWidth, so measure at fit=1.
+  function fitStaggerPacks() {
+    var packs = document.querySelectorAll(".d-outline-icons-pack");
+    Array.prototype.forEach.call(packs, function (pack) {
+      var box = pack.parentNode; // .d-outline-icons.is-stagger
+      if (!box || !box.clientWidth || !box.clientHeight) return;
+      pack.style.setProperty("--d-stagger-fit", 1);
+      var needW = pack.offsetWidth;
+      var needH = pack.offsetHeight;
+      if (!needW || !needH) return;
+      var kx = box.clientWidth / needW;
+      var ky = box.clientHeight / needH;
+      var k = Math.min(1, kx, ky);
+      if (k < MIN_FIT) k = MIN_FIT;
+      pack.style.setProperty("--d-stagger-fit", k.toFixed(4));
+    });
+  }
+
+  function fitLayout() {
+    fitOutlines();
+    fitStaggerPacks();
+  }
+
   // -------------------------------------------------------------------------
   // Boot
   // -------------------------------------------------------------------------
@@ -210,12 +249,12 @@
     buildChrome();
     numberPages();
     update(Reveal.getCurrentSlide());
-    fitOutlines();
-    Reveal.on("resize", fitOutlines);
+    fitLayout();
+    Reveal.on("resize", fitLayout);
 
     Reveal.on("slidechanged", function (e) {
       update(e.currentSlide);
-      fitOutlines();
+      fitLayout();
     });
     Reveal.on("overviewshown", function () {
       var r = document.querySelector(".reveal");

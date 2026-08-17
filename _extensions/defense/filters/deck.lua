@@ -352,8 +352,22 @@ end
 -- ---------------------------------------------------------------------------
 
 local function outline_html(focus, sequential)
+  -- Two-column layout: chapter list on the left, chapter icons on the right.
+  -- Sequential (intro): icons stagger in with the same fragment indices as the
+  -- chapter blocks. Focused (chapter opener): a single hero icon for that chapter.
   local cfg = load_config()
-  local parts = { '<div class="d-outline">' }
+  local mode = (focus and focus ~= "") and "hero" or "stagger"
+  local parts = { '<div class="d-outline-layout is-' .. mode .. '">' }
+  table.insert(parts, '<div class="d-outline">')
+
+  -- Chapter icons only (skip not_covered); index among those drives stagger order.
+  local icon_blocks = {}
+  for _, block in ipairs(cfg.outline or {}) do
+    if block.kind == "chapter" then
+      table.insert(icon_blocks, block)
+    end
+  end
+
   for i, block in ipairs(cfg.outline or {}) do
     local classes = { "d-outline-block" }
     if block.kind == "not_covered" then table.insert(classes, "is-not-covered") end
@@ -364,11 +378,16 @@ local function outline_html(focus, sequential)
         table.insert(classes, "dim")
       end
     end
-    -- The first block stays visible on arrival so the slide is never blank; the
-    -- rest uncover one press at a time.
-    if sequential and i > 1 then table.insert(classes, "fragment") end
+    -- First block visible on arrival; the rest share data-fragment-index with
+    -- their icons so text and image uncover together.
+    if sequential and i > 1 then
+      table.insert(classes, "fragment")
+      table.insert(parts, '<div class="' .. table.concat(classes, " ")
+        .. '" data-fragment-index="' .. tostring(i - 1) .. '">')
+    else
+      table.insert(parts, '<div class="' .. table.concat(classes, " ") .. '">')
+    end
 
-    table.insert(parts, '<div class="' .. table.concat(classes, " ") .. '">')
     table.insert(parts, '<div class="d-outline-heading">' .. esc(block.heading) .. "</div>")
     if block.papers and #block.papers > 0 then
       table.insert(parts, '<ul class="d-outline-papers">')
@@ -385,7 +404,37 @@ local function outline_html(focus, sequential)
     end
     table.insert(parts, "</div>")
   end
-  table.insert(parts, "</div>")
+  table.insert(parts, "</div>") -- .d-outline
+
+  table.insert(parts, '<div class="d-outline-icons is-' .. mode .. '">')
+  if mode == "hero" then
+    local hero = nil
+    for _, block in ipairs(icon_blocks) do
+      if tostring(block.number) == tostring(focus) then hero = block; break end
+    end
+    if hero and hero.icon and hero.icon ~= "" then
+      table.insert(parts, '<div class="d-outline-icon-hero">'
+        .. '<img src="' .. esc(hero.icon) .. '" alt=""></div>')
+    end
+  else
+    -- Pack wraps the absolutely-positioned brick stagger so defense.js can
+    -- scale the whole group to fit the column when the configured size is large.
+    table.insert(parts, '<div class="d-outline-icons-pack">')
+    for i, block in ipairs(icon_blocks) do
+      if block.icon and block.icon ~= "" then
+        local classes = { "d-outline-icon" }
+        local attrs = ' data-chapter="' .. esc(tostring(block.number)) .. '"'
+        if sequential and i > 1 then
+          table.insert(classes, "fragment")
+          attrs = attrs .. ' data-fragment-index="' .. tostring(i - 1) .. '"'
+        end
+        table.insert(parts, '<div class="' .. table.concat(classes, " ") .. '"'
+          .. attrs .. '><img src="' .. esc(block.icon) .. '" alt=""></div>')
+      end
+    end
+    table.insert(parts, "</div>")
+  end
+  table.insert(parts, "</div></div>") -- icons + layout
   return table.concat(parts, "")
 end
 
@@ -910,6 +959,7 @@ local function js_config()
   return quarto.json.encode({
     deck = {
       talk = deck_get("talk", {}),
+      banner_logos = deck_get("banner_logos", {}),
       banner_logo = deck_get("banner_logo", {}),
     },
     nav = cfg.nav or {},

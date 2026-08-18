@@ -157,10 +157,34 @@ the count. Use `{{< fig ... page=N >}}` when you want just one page of that same
 ### Video — `{{< vid >}}`
 
 ```markdown
-{{< vid @3/rollout.mp4 width=70% autoplay=true loop=true muted=true >}}
+{{< vid @4/rollout.mp4 width=70% controls=true >}}
+{{< vid @4/rollout.mp4 width=70% play=auto loop=true >}}
+{{< vid @5/tile-a.mp4 width=70% play=click loop=true >}}
 ```
 
-Same placement, width, and padding arguments as `{{< fig >}}`.
+Same placement, width, and padding arguments as `{{< fig >}}`. Playback modes:
+
+| `play=` | Behavior |
+|---|---|
+| `manual` (default) | You press play on the controls |
+| `auto` | Starts when you navigate to the slide (`data-autoplay=true` is an alias) |
+| `click` | Right-arrow / space plays videos on the slide in document order; after the last one, the next advance leaves the slide |
+
+Click/auto videos default to muted (browser autoplay policy) and hide controls unless you set `controls=true`.
+
+### Video grid — `{{< vidgrid >}}`
+
+```markdown
+{{< vidgrid
+  cols=2
+  srcs="@5/tile-a.mp4,@5/tile-b.mp4,@5/tile-c.mp4,@5/tile-d.mp4"
+  titles="Mode A|Mode B|Mode C|Mode D"
+  play=click
+  loop=true
+>}}
+```
+
+A CSS grid of videos. Prefer `|` in `titles` if a title contains a comma. `play=click` walks the cells in `srcs` order.
 
 ### Collage — `{{< collage >}}`
 
@@ -184,6 +208,19 @@ venue, year, pages, your role, and your bullet points from `config/contributions
 tagged with the same `[3.1]` label used on the outline. That label is the fastest way to jump to
 the right slide during questions.
 
+The entry point is `defense.qmd`. It `{{< include >}}`s each chapter's `main.qmd` (and,
+after `{{< backup >}}`, each `backup.qmd`).
+
+**Do not put Quarto shortcode syntax (`{{< ... >}}`) inside HTML comments.** Two separate problems:
+
+1. Quarto still expands shortcodes inside `<!-- ... -->` — including in file-header
+   comments — so example `{{< collage >}}` / `{{< next-chapter >}}` lines become real slides.
+2. HTML comments cannot contain `--`. A nested `<!--` or a markdown `====` underline will
+   break the comment and leak junk slides into the deck (setext headings, empty slides).
+
+To skip a chapter: set `enabled: false` in `config/chapters.yml`, or delete/omit the
+`{{< include ... >}}` line from `defense.qmd` (keep a note in `PROJECT.md` if you want).
+Do not comment the include out.
 ## Math macros
 
 Put `\newcommand` definitions in `config/macros.tex`; they are injected into MathJax and

@@ -1,5 +1,31 @@
 <!-- =========================================================================
 Chapter 5 — main content
+
+Demonstrates a 2×2 video grid. Right-arrow / space plays each tile in order
+(document order); after the fourth clip, the next advance leaves the slide.
 ========================================================================== -->
 
 {{< chapter 5 >}}
+
+## Contact modes
+
+Four clips on one slide. Advance (→ / space) plays them A → B → C → D.
+
+{{< vidgrid
+  cols=2
+  srcs="@5/tile-a.mp4,@5/tile-b.mp4,@5/tile-c.mp4,@5/tile-d.mp4"
+  titles="Mode A|Mode B|Mode C|Mode D"
+  play=click
+  loop=true
+  muted=true
+  controls=false
+  width=82%
+  pad-top=0.25rem
+  pad-bottom=0.15rem
+>}}
+
+## Autoplay on enter
+
+This slide starts the clip as soon as you land on it (`play=auto`).
+
+{{< vid @5/tile-a.mp4 width=70% play=auto loop=true muted=true controls=false >}}

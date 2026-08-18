@@ -1,15 +1,23 @@
-<!-- =========================================================================
+<!--
 Chapter 1 — Introduction (main content)
 
-{{< chapter 1 >}} binds every slide below to nav bar segment 1. Chapter 1 has
-`divider: false` in config/chapters.yml, so it does not get a graying transition
-slide; it just starts.
-========================================================================== -->
+The chapter shortcode binds every slide below to nav bar segment 1.
+Chapter 1 has divider: false in config/chapters.yml, so it does not get a
+graying transition slide; it just starts.
+
+NOTE: Do not put Quarto shortcodes inside HTML comments (they still expand).
+-->
 
 {{< chapter 1 >}}
 
 ## Motivation
-{{< pdfseq @1/main.pdf pages="1-3" width=100% >}}
+{{< pdfseq @1/main.pdf pages="1-10" width=100% >}}
+
+## Motivation
+{{< pdfseq @1/main.pdf pages="11-14" width=100% >}}
+
+## Motivation
+{{< pdfseq @1/main.pdf pages="15-16" width=100% >}}
 
 ## Dissertation Outline
 {{< outline reveal=sequential >}}

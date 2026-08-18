@@ -2,49 +2,12 @@
 format: defense-revealjs
 ---
 
-<!--
-================================================================================
-Top-level deck.
-
-Everything about the deck's structure lives in config/chapters.yml: chapter
-numbers, titles, nav bar labels, associated papers, and the `enabled` switch that
-turns a chapter on or off. Disabling a chapter there removes its slides, its
-backup slides, and its nav bar segment — no edits are needed in this file.
-
-The title slide is generated from config/deck.yml and is always the first slide.
-================================================================================
--->
-
 {{< include chapters/01-introduction/main.qmd >}}
 
-{{< include chapters/02-chapter02/main.qmd >}}
-
-{{< include chapters/03-chapter03/main.qmd >}}
-
-{{< include chapters/04-chapter04/main.qmd >}}
-
 {{< include chapters/05-chapter05/main.qmd >}}
-
-<!-- Ends the chapter run so the slides below highlight no nav bar segment. -->
 
 {{< closing >}}
 
 {{< include extras/next-chapter.qmd >}}
 
 {{< include extras/acknowledgements.qmd >}}
-
-<!-- ---------------------------------------------------------------------------
-Backup. Everything after this marker is excluded from the x/y page count.
---------------------------------------------------------------------------- -->
-
-{{< backup >}}
-
-{{< include chapters/01-introduction/backup.qmd >}}
-
-{{< include chapters/02-chapter02/backup.qmd >}}
-
-{{< include chapters/03-chapter03/backup.qmd >}}
-
-{{< include chapters/04-chapter04/backup.qmd >}}
-
-{{< include chapters/05-chapter05/backup.qmd >}}

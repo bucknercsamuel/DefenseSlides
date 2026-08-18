@@ -1,13 +1,11 @@
-<!-- =========================================================================
+<!--
 Chapter 2 — backup slides
 
-{{< contributions 2 >}} generates one slide per paper listed for chapter 2 in
-config/chapters.yml, each showing the full title, full author list, venue, year,
-and the bullets from config/contributions.yml. Labels like [2.1] make these easy
-to point at during Q&A.
+The contributions shortcode generates one slide per paper listed for chapter 2
+in config/chapters.yml. Labels like [2.1] make these easy to point at in Q&A.
 
-Add as many extra backup slides as you like after it.
-========================================================================== -->
+NOTE: Do not put Quarto shortcodes inside HTML comments (they still expand).
+-->
 
 {{< backup-divider 2 >}}
 

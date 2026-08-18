@@ -342,14 +342,39 @@ local function video_block(attrs)
   local raw = attrs.src
   if not raw or raw == "" then return media_error_block("{{< vid >}} without a src") end
   local src = expand_path(raw)
+
+  -- play=click | auto | manual (default). data-autoplay=true is an alias for auto.
+  local play = (attrs.play or ""):lower()
+  if play == "" and not is_falsey(attrs["data-autoplay"]) and attrs["data-autoplay"] ~= nil then
+    play = "auto"
+  end
+  if play == "" then play = "manual" end
+  if play == "fragment" then play = "click" end
+
   local flags = ""
+  -- Native HTML autoplay is unreliable under reveal; prefer play=auto + JS.
   if not is_falsey(attrs.autoplay) and attrs.autoplay ~= nil then flags = flags .. " autoplay" end
   if not is_falsey(attrs.loop) and attrs.loop ~= nil then flags = flags .. " loop" end
-  if attrs.muted == nil or not is_falsey(attrs.muted) then flags = flags .. " muted" end
-  if attrs.controls == nil or not is_falsey(attrs.controls) then flags = flags .. " controls" end
-  if not is_falsey(attrs["data-autoplay"]) and attrs["data-autoplay"] ~= nil then
-    flags = flags .. ' data-autoplay'
+
+  -- Historical default: muted. Browsers also require muted for gesture-free play.
+  local muted = true
+  if attrs.muted ~= nil then muted = not is_falsey(attrs.muted) end
+  if muted then flags = flags .. " muted" end
+
+  local controls
+  if attrs.controls ~= nil then
+    controls = not is_falsey(attrs.controls)
+  else
+    controls = (play == "manual")
   end
+  if controls then flags = flags .. " controls" end
+
+  if play == "auto" then
+    flags = flags .. ' data-play-on="auto" data-autoplay'
+  elseif play == "click" then
+    flags = flags .. ' data-play-on="click"'
+  end
+
   flags = flags .. ' playsinline preload="auto"'
   if attrs.poster then flags = flags .. ' poster="' .. esc(attrs.poster) .. '"' end
 
@@ -359,6 +384,73 @@ local function video_block(attrs)
     html = html .. '<div class="d-media-caption">' .. attrs.caption .. "</div>"
   end
   return pandoc.RawBlock("html", html .. "</div>")
+end
+
+--- Split a comma- or pipe-separated list; pipes preferred when items may contain commas.
+local function split_list(raw)
+  if not raw or raw == "" then return {} end
+  local sep = raw:find("|", 1, true) and "|" or ","
+  local out = {}
+  local pattern = sep == "|" and "([^|]+)" or "([^,]+)"
+  for item in raw:gmatch(pattern) do
+    local t = trim(item)
+    if t ~= "" then table.insert(out, t) end
+  end
+  return out
+end
+
+local function vidgrid_html(attrs)
+  local srcs = split_list(attrs.srcs or attrs.src or "")
+  if #srcs == 0 then return media_error("{{< vidgrid >}} needs srcs=\"a.mp4,b.mp4,...\"") end
+  local titles = split_list(attrs.titles or "")
+  local cols = tonumber(attrs.cols or "2") or 2
+  local gap = attrs.gap or "14px"
+
+  local play = (attrs.play or ""):lower()
+  if play == "" then play = "manual" end
+  if play == "fragment" then play = "click" end
+
+  local loop = not is_falsey(attrs.loop) and attrs.loop ~= nil
+  local muted = true
+  if attrs.muted ~= nil then muted = not is_falsey(attrs.muted) end
+  local controls = false
+  if attrs.controls ~= nil then
+    controls = not is_falsey(attrs.controls)
+  elseif play == "manual" then
+    controls = true
+  end
+
+  -- Default width for a grid is the full content band; do not use d-media-fill
+  -- absolute layout (it is for a single media child).
+  if attrs.width == nil then attrs.width = "100%" end
+  attrs.fill = "false"
+
+  local parts = {
+    '<div class="' .. media_class_str(attrs) .. ' d-vidgrid" style="' .. media_style(attrs)
+      .. ';--d-vidgrid-cols:' .. esc(tostring(cols))
+      .. ';--d-vidgrid-gap:' .. esc(gap) .. '">',
+  }
+  for i, item in ipairs(srcs) do
+    local src = expand_path(item)
+    local title = titles[i] or ""
+    local flags = ' playsinline preload="auto"'
+    if loop then flags = flags .. " loop" end
+    if muted then flags = flags .. " muted" end
+    if controls then flags = flags .. " controls" end
+    if play == "auto" then
+      flags = flags .. ' data-play-on="auto" data-autoplay'
+    elseif play == "click" then
+      flags = flags .. ' data-play-on="click"'
+    end
+    table.insert(parts, '<div class="d-vidgrid-cell">')
+    if title ~= "" then
+      table.insert(parts, '<div class="d-vidgrid-title">' .. esc(title) .. "</div>")
+    end
+    table.insert(parts, '<div class="d-vidgrid-frame"><video' .. flags
+      .. '><source src="' .. esc(src) .. '"></video></div></div>')
+  end
+  table.insert(parts, "</div>")
+  return table.concat(parts, "")
 end
 
 local function collage_html(attrs)
@@ -708,6 +800,8 @@ local function expand_marker_div(div)
     return figure_block(attrs)
   elseif kind == "vid" then
     return video_block(attrs)
+  elseif kind == "vidgrid" then
+    return pandoc.RawBlock("html", vidgrid_html(attrs))
   elseif kind == "collage" then
     return pandoc.RawBlock("html", collage_html(attrs))
   elseif kind == "next-chapter" then

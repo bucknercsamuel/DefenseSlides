@@ -50,9 +50,18 @@ return {
   end,
 
   -- Centered video, same placement arguments as fig.
-  -- {{< vid @3/rollout.mp4 width=70% autoplay=true loop=true >}}
+  -- play=click → right-arrow plays videos in document order on this slide
+  -- play=auto  → start when the slide is shown
+  -- {{< vid @3/rollout.mp4 width=70% play=auto loop=true >}}
   ["vid"] = function(args, kwargs)
     return marker("vid", collect(args, kwargs, { "src" }))
+  end,
+
+  -- 2×N (or MxN) video grid with optional per-cell titles.
+  -- {{< vidgrid cols=2 srcs="@5/a.mp4,@5/b.mp4,@5/c.mp4,@5/d.mp4"
+  --             titles="A|B|C|D" play=click loop=true >}}
+  ["vidgrid"] = function(args, kwargs)
+    return marker("vidgrid", collect(args, kwargs, { "srcs" }))
   end,
 
   -- One slide per PDF page, sharing a single footer page number.

@@ -1,10 +1,12 @@
-<!-- =========================================================================
+<!--
 Acknowledgements.
 
-{{< collage >}} builds a grid from every image in a folder, sorted by filename.
-Drop photos into extras/media/collage/ and they appear automatically. You can also
-pass an explicit list: {{< collage "@extras/a.png,@extras/b.png" cols=2 >}}
-========================================================================== -->
+The collage shortcode builds a grid from every image in a folder, sorted by
+filename. Drop photos into extras/media/collage/ and they appear automatically.
+You can also pass an explicit list of paths with cols=N.
+
+Do not put Quarto shortcode syntax inside HTML comments (they still expand).
+-->
 
 ## Acknowledgements
 

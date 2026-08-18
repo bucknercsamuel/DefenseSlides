@@ -21,10 +21,10 @@ Chapter 4 — backup slides
 
 ## Rollout
 
-<!-- autoplay/loop/muted/controls are all optional; data-autoplay=true hands the
-     playback trigger to reveal.js so it starts when the slide is reached. -->
+<!-- autoplay/loop/muted/controls are all optional. play=auto (or the older
+     data-autoplay=true) starts the clip when the slide is reached. -->
 
-{{< vid @4/rollout.mp4 width=68% loop=true muted=true data-autoplay=true controls=false >}}
+{{< vid @4/rollout.mp4 width=68% loop=true muted=true play=auto controls=false >}}
 
 ## Video With Framing Text
 

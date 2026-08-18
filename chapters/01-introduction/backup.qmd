@@ -1,12 +1,13 @@
-<!-- =========================================================================
+<!--
 Chapter 1 — backup slides
 
-{{< backup-divider 1 >}} emits the divider that separates this chapter's backup
-from the previous one. Chapter 1 lists no papers, so there is no
-{{< contributions 1 >}} call here; add one if you ever give it papers.
+The backup-divider shortcode separates this chapter's backup from the previous
+one. Chapter 1 lists no papers, so there is no contributions shortcode here.
 
 Everything below is excluded from the x/y page counter.
-========================================================================== -->
+
+NOTE: Do not put Quarto shortcodes inside HTML comments.
+-->
 
 {{< backup-divider 1 >}}
 

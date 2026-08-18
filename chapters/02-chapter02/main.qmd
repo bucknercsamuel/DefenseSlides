@@ -1,12 +1,13 @@
-<!-- =========================================================================
+<!--
 Chapter 2 — main content
 
-{{< chapter 2 >}} emits the outline slide with chapter 2 highlighted and the rest
-grayed out, then binds every slide below to nav bar segment 2.
+The chapter 2 shortcode emits the outline slide with chapter 2 highlighted and
+the rest grayed out, then binds every slide below to nav bar segment 2.
 
-Media for this chapter lives in chapters/02-chapter02/media/ and is addressed with
-the @2/ shorthand.
-========================================================================== -->
+Media for this chapter lives in chapters/02-chapter02/media/ (@2/ shorthand).
+
+NOTE: Do not put Quarto shortcodes inside HTML comments.
+-->
 
 {{< chapter 2 >}}
 

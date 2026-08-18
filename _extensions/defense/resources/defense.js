@@ -60,7 +60,20 @@
     var banner = el("div", "d-chrome d-banner");
     var navEl = el("div", "d-nav");
 
-    nav.forEach(function (ch) {
+    // Only chapters that actually have slides (enabled-but-not-included chapters
+    // otherwise leave dead nav segments after a partial defense.qmd).
+    var present = {};
+    if (window.Reveal && Reveal.getSlides) {
+      Reveal.getSlides().forEach(function (s) {
+        if (s.dataset && s.dataset.chapter) present[String(s.dataset.chapter)] = true;
+      });
+    }
+    var navItems = nav.filter(function (ch) {
+      return present[String(ch.number)];
+    });
+    if (!navItems.length) navItems = nav;
+
+    navItems.forEach(function (ch) {
       var item = el("div", "d-nav-item");
       item.dataset.chapter = String(ch.number);
       item.appendChild(el("span", "d-nav-num", String(ch.number)));
@@ -241,9 +254,15 @@
   // PDF pages → canvas (pdf.js). Reveal CSS-scales .slides, which softens
   // bitmaps; painting at Reveal.getScale()*devicePixelRatio keeps pages sharp
   // and avoids Chrome's <object> PDF viewer chrome.
+  //
+  // Zero-lag transitions require warm paint at the *same* CSS box size the
+  // on-screen frame will use. Off-screen frames report 0×0, so we remember the
+  // first measured on-screen .d-pdf-frame and reuse it for every warm paint.
   // -------------------------------------------------------------------------
   var pdfDocCache = {};
   var pdfRenderToken = new WeakMap();
+  var pdfWarmStarted = false;
+  var measuredPdfFrame = null; // { w, h } from a real on-screen .d-pdf-frame
 
   function pdfLib() {
     var lib = window.pdfjsLib || window["pdfjs-dist/build/pdf"] || null;
@@ -262,28 +281,88 @@
     return pdfDocCache[src];
   }
 
-  function renderPdfCanvas(canvas) {
-    var src = canvas.getAttribute("data-pdf-src");
-    if (!src) return;
-    var frame = canvas.parentElement;
-    if (!frame) return;
-
+  function pdfPixelScale() {
     var slideScale = window.Reveal && Reveal.getScale ? Reveal.getScale() : 1;
     if (!isFinite(slideScale) || slideScale <= 0) slideScale = 1;
     var dpr = window.devicePixelRatio || 1;
     // Never paint below 1× slide CSS pixels — headless / small windows use
     // scale<1 and would otherwise look soft even after a successful render.
-    var pixelScale = Math.max(slideScale, 1) * dpr;
+    return Math.max(slideScale, 1) * dpr;
+  }
 
-    // Frame box in slide coordinates (pre-scale).
-    var boxW = frame.clientWidth;
-    var boxH = frame.clientHeight;
-    if (boxW < 4 || boxH < 4) return;
+  function pdfLayoutKey(boxW, boxH, pixelScale) {
+    return Math.round(boxW) + "x" + Math.round(boxH) + "@" + pixelScale.toFixed(3);
+  }
+
+  // Mirror theme.scss: section padding + title band. Used so we can warm-paint
+  // while still on the title slide (off-screen frames report 0×0).
+  function cssDerivedPdfFrame() {
+    var cfg = (window.Reveal && Reveal.getConfig && Reveal.getConfig()) || {};
+    var sw = cfg.width || 1600;
+    var sh = cfg.height || 900;
+    var padX = 64;
+    var banner = 76 + 8;
+    var footer = 54 + 6;
+    var title = Math.ceil(46 * 1.12) + 26;
+    return {
+      w: Math.max(320, sw - 2 * padX),
+      h: Math.max(240, sh - banner - footer - title),
+      fromCss: true,
+    };
+  }
+
+  function invalidatePdfKeys() {
+    var nodes = document.querySelectorAll("canvas.d-pdf-canvas");
+    Array.prototype.forEach.call(nodes, function (c) {
+      delete c.dataset.pdfKey;
+    });
+  }
+
+  function frameBox(frame) {
+    var w = frame.clientWidth;
+    var h = frame.clientHeight;
+    if (w >= 4 && h >= 4) {
+      if (!measuredPdfFrame || measuredPdfFrame.fromCss) {
+        var prev = measuredPdfFrame;
+        measuredPdfFrame = { w: w, h: h, fromCss: false };
+        // CSS seed was wrong enough that warm paints would miss — redo them.
+        if (
+          prev &&
+          prev.fromCss &&
+          (Math.abs(prev.w - w) > 2 || Math.abs(prev.h - h) > 2)
+        ) {
+          invalidatePdfKeys();
+          warmPdfCanvases(currentSlideRoot());
+        }
+      }
+      return { w: measuredPdfFrame.w, h: measuredPdfFrame.h };
+    }
+    if (!measuredPdfFrame) measuredPdfFrame = cssDerivedPdfFrame();
+    return { w: measuredPdfFrame.w, h: measuredPdfFrame.h };
+  }
+
+  function renderPdfCanvas(canvas, opts) {
+    opts = opts || {};
+    var src = canvas.getAttribute("data-pdf-src");
+    if (!src) return Promise.resolve();
+    var frame = canvas.parentElement;
+    if (!frame) return Promise.resolve();
+
+    var pixelScale = pdfPixelScale();
+    var box = frameBox(frame);
+    var boxW = box.w;
+    var boxH = box.h;
+
+    var key = pdfLayoutKey(boxW, boxH, pixelScale);
+    var ready = canvas.classList.contains("d-pdf-ready") && canvas.width > 0;
+    if (!opts.force && canvas.dataset.pdfKey === key && ready) {
+      return Promise.resolve();
+    }
 
     var token = (pdfRenderToken.get(canvas) || 0) + 1;
     pdfRenderToken.set(canvas, token);
 
-    loadPdf(src)
+    return loadPdf(src)
       .then(function (pdf) {
         return pdf.getPage(1);
       })
@@ -295,15 +374,34 @@
         var cssW = base.width * fit;
         var cssH = base.height * fit;
         var viewport = page.getViewport({ scale: fit * pixelScale });
-        canvas.width = Math.max(1, Math.floor(viewport.width));
-        canvas.height = Math.max(1, Math.floor(viewport.height));
+        var tw = Math.max(1, Math.floor(viewport.width));
+        var th = Math.max(1, Math.floor(viewport.height));
+        // Paint off-screen first, then swap — avoids a blank frame when
+        // replacing an already-visible canvas (setting width clears pixels).
+        var target = canvas;
+        var scratch = null;
+        if (ready) {
+          scratch = document.createElement("canvas");
+          scratch.width = tw;
+          scratch.height = th;
+          target = scratch;
+        } else {
+          canvas.width = tw;
+          canvas.height = th;
+        }
         canvas.style.width = cssW + "px";
         canvas.style.height = cssH + "px";
-        var ctx = canvas.getContext("2d", { alpha: false });
+        var ctx = target.getContext("2d", { alpha: false });
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillRect(0, 0, tw, th);
         return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
           if (pdfRenderToken.get(canvas) !== token) return;
+          if (scratch) {
+            canvas.width = tw;
+            canvas.height = th;
+            canvas.getContext("2d", { alpha: false }).drawImage(scratch, 0, 0);
+          }
+          canvas.dataset.pdfKey = key;
           canvas.classList.add("d-pdf-ready");
           canvas.classList.remove("d-pdf-failed");
         });
@@ -316,25 +414,241 @@
   }
 
   function renderPdfCanvases(root) {
-    if (!pdfLib()) return;
+    if (!pdfLib()) return Promise.resolve();
     var scope = root || document;
     var list = scope.querySelectorAll
       ? scope.querySelectorAll("canvas.d-pdf-canvas")
       : [];
-    Array.prototype.forEach.call(list, renderPdfCanvas);
+    var jobs = [];
+    Array.prototype.forEach.call(list, function (canvas) {
+      jobs.push(renderPdfCanvas(canvas));
+    });
+    return Promise.all(jobs);
   }
 
-  function schedulePdfRender(root) {
+  function schedulePdfRender(root, after) {
     // Two rAFs: wait until reveal finishes applying its scale transform.
     window.requestAnimationFrame(function () {
       window.requestAnimationFrame(function () {
-        renderPdfCanvases(root);
+        renderPdfCanvases(root).then(function () {
+          if (typeof after === "function") after();
+        });
       });
+    });
+  }
+
+  function warmPdfDocuments() {
+    if (pdfWarmStarted || !pdfLib()) return;
+    pdfWarmStarted = true;
+    var seen = {};
+    var nodes = document.querySelectorAll("canvas.d-pdf-canvas[data-pdf-src]");
+    Array.prototype.forEach.call(nodes, function (canvas) {
+      var src = canvas.getAttribute("data-pdf-src");
+      if (!src || seen[src]) return;
+      seen[src] = true;
+      loadPdf(src).catch(function () { /* warm only */ });
+    });
+  }
+
+  function pdfCanvasesPreferringGroup(slide) {
+    var nodes = Array.prototype.slice.call(
+      document.querySelectorAll("canvas.d-pdf-canvas[data-pdf-src]")
+    );
+    var group = slide && slide.dataset ? slide.dataset.pageGroup : null;
+    if (!group) return nodes;
+    var first = [];
+    var rest = [];
+    nodes.forEach(function (canvas) {
+      var section = canvas.closest("section");
+      if (section && section.dataset && section.dataset.pageGroup === group) {
+        first.push(canvas);
+      } else {
+        rest.push(canvas);
+      }
+    });
+    return first.concat(rest);
+  }
+
+  // Paint every PDF canvas in the background. Prefer the current pdfseq group
+  // so arrowing through Motivation pages is already warm after the first page.
+  function warmPdfCanvases(slide) {
+    if (!pdfLib()) return;
+    var nodes = pdfCanvasesPreferringGroup(slide || currentSlideRoot());
+    var i = 0;
+    var running = 0;
+    var limit = 6;
+    function pump() {
+      while (running < limit && i < nodes.length) {
+        (function (canvas) {
+          running += 1;
+          renderPdfCanvas(canvas).then(function () {
+            running -= 1;
+            pump();
+          });
+        })(nodes[i++]);
+      }
+    }
+    pump();
+  }
+
+  function prefetchNeighborPdfs(slide) {
+    if (!window.Reveal || !Reveal.getSlides) return;
+    var slides = Reveal.getSlides();
+    var idx = slides.indexOf(slide);
+    if (idx < 0) return;
+
+    // Prefer the rest of this pdfseq page-group, then ± neighbors.
+    var group = slide.dataset ? slide.dataset.pageGroup : null;
+    var targets = [];
+    if (group) {
+      slides.forEach(function (s, j) {
+        if (j !== idx && s.dataset && s.dataset.pageGroup === group) targets.push(s);
+      });
+    }
+    [idx + 1, idx + 2, idx - 1, idx + 3].forEach(function (j) {
+      if (j >= 0 && j < slides.length && targets.indexOf(slides[j]) < 0) {
+        targets.push(slides[j]);
+      }
+    });
+
+    // Paint the whole current group in parallel (up to 6), then the rest.
+    var groupTargets = group
+      ? targets.filter(function (s) {
+          return s.dataset && s.dataset.pageGroup === group;
+        })
+      : [];
+    var otherTargets = targets.filter(function (s) {
+      return groupTargets.indexOf(s) < 0;
+    });
+
+    function paintSlide(s) {
+      return renderPdfCanvases(s);
+    }
+
+    var parallel = groupTargets.slice(0, 6).map(paintSlide);
+    Promise.all(parallel).then(function () {
+      var queue = groupTargets.slice(6).concat(otherTargets);
+      var k = 0;
+      function step() {
+        if (k >= queue.length) return;
+        var s = queue[k++];
+        paintSlide(s).then(function () {
+          if (window.requestIdleCallback) {
+            window.requestIdleCallback(step, { timeout: 250 });
+          } else {
+            setTimeout(step, 16);
+          }
+        });
+      }
+      step();
     });
   }
 
   function currentSlideRoot() {
     return (window.Reveal && Reveal.getCurrentSlide && Reveal.getCurrentSlide()) || document;
+  }
+
+  // -------------------------------------------------------------------------
+  // Video: play=auto on slide enter; play=click advances with right-arrow /
+  // space in document order before the next slide.
+  // -------------------------------------------------------------------------
+  function slideVideos(slide, selector) {
+    if (!slide || !slide.querySelectorAll) return [];
+    return Array.prototype.slice.call(slide.querySelectorAll(selector));
+  }
+
+  function pauseVideos(list) {
+    list.forEach(function (v) {
+      try {
+        v.pause();
+      } catch (e) { /* ignore */ }
+    });
+  }
+
+  function playVideo(v, reset) {
+    if (!v) return;
+    try {
+      if (reset) v.currentTime = 0;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () { /* autoplay policy */ });
+    } catch (e) { /* ignore */ }
+  }
+
+  function resetClickVideos(slide) {
+    slideVideos(slide, 'video[data-play-on="click"]').forEach(function (v) {
+      delete v.dataset.played;
+      try {
+        v.pause();
+        v.currentTime = 0;
+      } catch (e) { /* ignore */ }
+      v.classList.remove("d-vid-playing", "d-vid-played");
+    });
+  }
+
+  function onSlideVideos(slide, prev) {
+    if (prev && prev !== slide) {
+      pauseVideos(slideVideos(prev, "video"));
+      resetClickVideos(prev);
+    }
+    if (!slide) return;
+    resetClickVideos(slide);
+    // Auto: start every play=auto / data-autoplay video on this slide.
+    slideVideos(slide, 'video[data-play-on="auto"], video[data-autoplay]').forEach(function (v) {
+      playVideo(v, true);
+      v.classList.add("d-vid-playing");
+    });
+  }
+
+  function nextClickVideo(slide) {
+    var vids = slideVideos(slide, 'video[data-play-on="click"]');
+    for (var i = 0; i < vids.length; i++) {
+      if (vids[i].dataset.played !== "1") return vids[i];
+    }
+    return null;
+  }
+
+  function playNextClickVideo(slide) {
+    var vids = slideVideos(slide, 'video[data-play-on="click"]');
+    var next = nextClickVideo(slide);
+    if (!next) return false;
+    vids.forEach(function (v) {
+      if (v !== next) {
+        try { v.pause(); } catch (e) { /* ignore */ }
+        v.classList.remove("d-vid-playing");
+      }
+    });
+    next.dataset.played = "1";
+    next.classList.add("d-vid-played", "d-vid-playing");
+    playVideo(next, true);
+    return true;
+  }
+
+  function installVideoKeys() {
+    // Capture phase so we can consume right-arrow / space before Reveal advances.
+    document.addEventListener(
+      "keydown",
+      function (e) {
+        if (e.defaultPrevented) return;
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        var forward =
+          e.key === "ArrowRight" ||
+          e.key === "ArrowDown" ||
+          e.key === " " ||
+          e.key === "PageDown" ||
+          e.key === "Enter";
+        if (!forward) return;
+        if (!window.Reveal || (Reveal.isOverview && Reveal.isOverview())) return;
+        var slide = Reveal.getCurrentSlide && Reveal.getCurrentSlide();
+        if (!slide) return;
+        // Let Reveal handle real fragments first when any remain.
+        if (slide.querySelector && slide.querySelector(".fragment:not(.visible)")) return;
+        if (!nextClickVideo(slide)) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        playNextClickVideo(slide);
+      },
+      true
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -345,18 +659,41 @@
     numberPages();
     update(Reveal.getCurrentSlide());
     fitLayout();
-    // Only the visible slide: painting every PDF up front races the worker and
-    // often leaves the current slide blank under headless / slow disks.
-    schedulePdfRender(currentSlideRoot());
+    installVideoKeys();
+    onSlideVideos(Reveal.getCurrentSlide(), null);
+    warmPdfDocuments();
+    // Seed the frame size from theme geometry so warm-paint can run even while
+    // the title slide is showing (off-screen PDF frames are 0×0).
+    if (!measuredPdfFrame) measuredPdfFrame = cssDerivedPdfFrame();
+    schedulePdfRender(currentSlideRoot(), function () {
+      prefetchNeighborPdfs(Reveal.getCurrentSlide());
+      warmPdfCanvases(Reveal.getCurrentSlide());
+    });
     Reveal.on("resize", function () {
       fitLayout();
-      schedulePdfRender(currentSlideRoot());
+      measuredPdfFrame = null;
+      // Size changed — force a fresh paint of the current slide, then neighbors.
+      var root = currentSlideRoot();
+      var canvases = root.querySelectorAll
+        ? root.querySelectorAll("canvas.d-pdf-canvas")
+        : [];
+      Array.prototype.forEach.call(canvases, function (c) {
+        delete c.dataset.pdfKey;
+        c.classList.remove("d-pdf-ready");
+      });
+      schedulePdfRender(root, function () {
+        prefetchNeighborPdfs(Reveal.getCurrentSlide());
+        warmPdfCanvases(Reveal.getCurrentSlide());
+      });
     });
 
     Reveal.on("slidechanged", function (e) {
       update(e.currentSlide);
       fitLayout();
-      schedulePdfRender(e.currentSlide);
+      onSlideVideos(e.currentSlide, e.previousSlide);
+      schedulePdfRender(e.currentSlide, function () {
+        prefetchNeighborPdfs(e.currentSlide);
+      });
     });
     Reveal.on("overviewshown", function () {
       var r = document.querySelector(".reveal");
@@ -364,7 +701,9 @@
     });
     Reveal.on("overviewhidden", function () {
       update(Reveal.getCurrentSlide());
-      schedulePdfRender(currentSlideRoot());
+      schedulePdfRender(currentSlideRoot(), function () {
+        prefetchNeighborPdfs(Reveal.getCurrentSlide());
+      });
     });
 
     if (isPrinting()) {

@@ -534,8 +534,36 @@ def render_pdf_page(
             target = out_dir / f"p{page:03d}.trim.{kind}"
         else:
             target = out_dir / f"p{page:03d}.{kind}"
+
+        # MiKTeX pdftocairo often writes an extensionless sibling (p001) while an
+        # older p001.pdf still sits next to it. Prefer the newer of the two, and
+        # never treat a stale .pdf as fresh when the bare file is newer.
+        bare = out_dir / f"p{page:03d}"
+        if (
+            kind == "pdf"
+            and not trim
+            and bare.exists()
+            and bare.is_file()
+            and target.exists()
+            and bare.stat().st_mtime > target.stat().st_mtime
+        ):
+            try:
+                target.unlink()
+            except OSError:
+                pass
+            bare.replace(target)
+
         if target.exists() and target.stat().st_mtime >= pdf.stat().st_mtime and target.stat().st_size > 64:
             return target
+
+        # Drop prior outputs so a failed/partial write cannot leave us returning
+        # an older sibling (the exact stale-page bug with MiKTeX pdftocairo).
+        for stale in (target, bare, out_dir / f"p{page:03d}.pdf", out_dir / f"p{page:03d}.png"):
+            if stale.exists() and stale.is_file():
+                try:
+                    stale.unlink()
+                except OSError:
+                    pass
 
         # Prefix path (no extension): png -singlefile adds .png; svg uses the full
         # target path; pdf may write either pNNN.pdf or extensionless pNNN (MiKTeX).
@@ -560,26 +588,43 @@ def render_pdf_page(
             written = target
         elif kind == "pdf":
             written = out_dir / f"p{page:03d}.pdf"
-            bare = out_dir / f"p{page:03d}"
-            if not written.exists() and bare.exists() and bare.is_file():
-                bare.replace(written)
+            bare_out = out_dir / f"p{page:03d}"
+            # Prefer whichever artifact cairo actually wrote; MiKTeX uses bare.
+            if bare_out.exists() and bare_out.is_file():
+                if written.exists():
+                    try:
+                        written.unlink()
+                    except OSError:
+                        pass
+                bare_out.replace(written)
+            if trim:
+                # Probe uses page 1 of the already-extracted single-page file.
+                if written.exists():
+                    if written != target:
+                        written.replace(target)
+                    trim_pdf_whitespace(target, page=1)
+                    return target if target.exists() else None
+                return None
         else:
             written = out_dir / f"p{page:03d}.png"
+            if trim:
+                if written.exists():
+                    if written != target:
+                        written.replace(target)
+                    trim_png_whitespace(target)
+                    return target if target.exists() else None
+                return None
 
         if not written.exists() or written.stat().st_size <= 64:
             return None
-
-        if kind == "png" and trim:
-            if written != target:
-                written.replace(target)
-            trim_png_whitespace(target)
-            return target if target.exists() else None
-        if kind == "pdf" and trim:
-            if written != target:
-                written.replace(target)
-            # Probe uses page 1 of the already-extracted single-page file.
-            trim_pdf_whitespace(target, page=1)
-            return target if target.exists() else None
+        # Refuse to return an output that is still older than the source PDF.
+        if written.stat().st_mtime < pdf.stat().st_mtime:
+            warn(f"stale render retained for {pdf.name} p{page} ({kind}); deleting")
+            try:
+                written.unlink()
+            except OSError:
+                pass
+            return None
         return written
 
     order = {"pdf": ["pdf", "svg", "png"], "svg": ["svg", "png"], "png": ["png"]}

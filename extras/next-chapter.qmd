@@ -1,13 +1,14 @@
-<!-- =========================================================================
+<!--
 "Next Chapter" slide.
 
 Content comes from config/deck.yml -> next_chapter (company, role, logo, note).
-Any of those can be overridden inline, e.g.
-    {{< next-chapter company="Other Co." note="Something else." >}}
+Any of those can be overridden with shortcode kwargs (company, note, etc.).
 
 The heading is intentionally empty so the slide carries no title; the nav bar and
 footer still appear.
-========================================================================== -->
+
+Do not put Quarto shortcode syntax inside HTML comments (they still expand).
+-->
 
 ##
 

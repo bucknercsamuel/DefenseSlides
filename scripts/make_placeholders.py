@@ -344,18 +344,33 @@ def make_chapter_icon(path: Path, chapter: int, label: str) -> None:
     done(path)
 
 
-def make_video(path: Path, seconds: int = 6) -> None:
+def make_video(path: Path, seconds: int = 6, color: str = None, label: str = "") -> None:
     if not should_write(path):
         return
     if not shutil.which("ffmpeg"):
         print("  skip    ffmpeg not on PATH, no placeholder video", file=sys.stderr)
         return
-    cmd = [
-        "ffmpeg", "-y", "-loglevel", "error",
-        "-f", "lavfi", "-i", f"testsrc=size=1280x720:rate=30:duration={seconds}",
-        "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:v", "libx264",
-        "-crf", "28", str(path),
-    ]
+    if color:
+        text = (label or path.stem).replace(":", "\\:")
+        vf = (
+            f"drawtext=text='{text}':fontsize=72:fontcolor=white:"
+            f"x=(w-text_w)/2:y=(h-text_h)/2:box=1:boxcolor=black@0.35:boxborderw=16"
+        )
+        cmd = [
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-f", "lavfi",
+            "-i", f"color=c={color}:s=960x540:d={seconds}:r=30",
+            "-vf", vf,
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:v", "libx264",
+            "-crf", "28", str(path),
+        ]
+    else:
+        cmd = [
+            "ffmpeg", "-y", "-loglevel", "error",
+            "-f", "lavfi", "-i", f"testsrc=size=1280x720:rate=30:duration={seconds}",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:v", "libx264",
+            "-crf", "28", str(path),
+        ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
         print(f"  skip    ffmpeg failed: {res.stderr.strip()[:160]}", file=sys.stderr)
@@ -398,6 +413,10 @@ def main() -> int:
     ch5 = ROOT / "chapters" / "05-chapter05" / "media"
     make_single_pdf(ch5 / "concept.pdf")
     make_chapter_icon(ch5 / "chpt_icon.png", 5, "CI-SCvx")
+    make_video(ch5 / "tile-a.mp4", seconds=4, color="0xB85A2A", label="Mode A")
+    make_video(ch5 / "tile-b.mp4", seconds=4, color="0x1F3A5F", label="Mode B")
+    make_video(ch5 / "tile-c.mp4", seconds=4, color="0x2F6B4F", label="Mode C")
+    make_video(ch5 / "tile-d.mp4", seconds=4, color="0x5A3A6E", label="Mode D")
 
     for n in (1, 2, 3, 4, 5):
         name = "introduction" if n == 1 else f"chapter{n:02d}"

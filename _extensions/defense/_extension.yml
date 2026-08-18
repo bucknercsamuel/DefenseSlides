@@ -29,6 +29,10 @@ contributes:
       link-external-icon: false
       link-external-newwindow: true
 
+      # Quarto otherwise wraps lone images/videos in .r-stretch, which fights our
+      # flex media layout (and can zero-height a video that shares the slide with text).
+      auto-stretch: false
+
       # ---- typography and theme --------------------------------------------
       theme:
         - default

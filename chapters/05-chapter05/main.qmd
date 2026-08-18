@@ -7,25 +7,73 @@ Demonstrates a 2×2 video grid. Right-arrow / space plays each tile in order
 
 {{< chapter 5 >}}
 
-## Contact modes
+## Contact-Rich Locomotion Overview
+{{< pdfseq @5/main.pdf pages="1-2" width=80% >}}
 
-Four clips on one slide. Advance (→ / space) plays them A → B → C → D.
+## Literature Advancements
+{{< pdfseq @5/main.pdf pages="3" width=80% >}}
 
+## Multibody Modeling
+{{< pdfseq @5/main.pdf pages="4-10" width=80% >}}
+
+## Contact-Implicit Modeling
+{{< pdfseq @5/main.pdf pages="11-16" width=80% >}}
+
+## Integral Cross-Complementarity
+{{< pdfseq @5/main.pdf pages="17-19" width=80% >}}
+
+## Complementarity Relaxation
+{{< pdfseq @5/main.pdf pages="20-21" width=80% >}}
+
+## Single-Rigid-Body (SRB) Modeling
+{{< pdfseq @5/main.pdf pages="22-23" width=80% >}}
+
+## WB-to-SRB Warmstarting
+{{< pdfseq @5/main.pdf pages="24" width=80% >}}
+
+## Real-Time Implementation
+{{< pdfseq @5/main.pdf pages="25-26" width=80% >}}
+
+## Monoped Demonstration (Minimal-Coordinate)
+{{< vid @5/p1_min.mp4 width=80% fill=false controls=true play=click >}}
+
+## Biped on Versatile Surfaces
 {{< vidgrid
   cols=2
-  srcs="@5/tile-a.mp4,@5/tile-b.mp4,@5/tile-c.mp4,@5/tile-d.mp4"
-  titles="Mode A|Mode B|Mode C|Mode D"
+  srcs="@5/p2_flat.mp4,@5/p2_slope.mp4,@5/p2_sine.mp4,@5/p2_double_sine.mp4"
+  titles="Flat|Slope|Sine|Double Sine"
   play=click
   loop=true
   muted=true
   controls=false
-  width=82%
+  width=70%
   pad-top=0.25rem
   pad-bottom=0.15rem
 >}}
 
-## Autoplay on enter
+## Monoped Demonstration (SRB)
+{{< vid @5/p1_srb.mp4 width=80% fill=false controls=true play=click >}}
 
-This slide starts the clip as soon as you land on it (`play=auto`).
+## Monoped Demonstration (SRB-to-Minimal Warmstart)
+{{< vid @5/p1_srb2min.mp4 width=80% fill=false controls=true play=click >}}
 
-{{< vid @5/tile-a.mp4 width=70% play=auto loop=true muted=true controls=false >}}
+## SRB Warmstart Benefits
+{{< pdfseq @5/main.pdf pages="28" width=80% >}}
+
+## SRB Warmstart Benefits (Cont'd)
+{{< pdfseq @5/main.pdf pages="27" width=80% >}}
+
+## Half-Cheetah Demonstration
+{{< vid @5/p4_ciscvx.mp4 width=80% fill=false controls=true play=click >}}
+
+## Half-Cheetah: Open-Loop Response
+{{< vid @5/p4_ciscvx_ol_response.mp4 width=80% fill=false controls=true play=click >}}
+
+## Half-Cheetah: Closed-Loop Tracking
+{{< vid @5/p4_ciscvx_cl_response.mp4 width=80% fill=false controls=true play=click >}}
+
+## Half-Cheetah: Mujoco-MPC (MJPC) Comparison
+{{< vid @5/p4_mjpc.mp4 width=80% fill=false controls=true play=click >}}
+
+## Half-Cheetah Analysis
+{{< pdfseq @5/main.pdf pages="29-32" width=80% >}}

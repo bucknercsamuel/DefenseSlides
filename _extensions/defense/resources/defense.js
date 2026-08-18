@@ -392,14 +392,23 @@
         canvas.style.width = cssW + "px";
         canvas.style.height = cssH + "px";
         var ctx = target.getContext("2d", { alpha: false });
+        // pdf.js mutates the context transform; reset so a reused canvas cannot
+        // accumulate a second Y-flip (which shows up as upside-down pages).
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, tw, th);
-        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+        return page.render({
+          canvasContext: ctx,
+          viewport: viewport,
+          intent: "display",
+        }).promise.then(function () {
           if (pdfRenderToken.get(canvas) !== token) return;
           if (scratch) {
             canvas.width = tw;
             canvas.height = th;
-            canvas.getContext("2d", { alpha: false }).drawImage(scratch, 0, 0);
+            var dst = canvas.getContext("2d", { alpha: false });
+            dst.setTransform(1, 0, 0, 1, 0, 0);
+            dst.drawImage(scratch, 0, 0);
           }
           canvas.dataset.pdfKey = key;
           canvas.classList.add("d-pdf-ready");

@@ -279,9 +279,14 @@ local function pdf_page_path(rel, page, fmt)
   local key = rel .. "|" .. tostring(page) .. "|" .. fmt
   local hit = media[key]
   if hit then return hit.path, (hit.format or fmt) end
-  -- Fallbacks match prepare.py's conversion order.
-  local order = { pdf = { "pdf", "svg", "png" }, svg = { "svg", "png" }, png = { "png" } }
-  for _, alt_fmt in ipairs(order[fmt] or { "pdf", "svg", "png" }) do
+  -- Fallbacks: prefer PNG over PDF. pdf.js paints some PowerPoint pages
+  -- upside-down even when the file's /Rotate is 0; pdftocairo PNG does not.
+  local order = {
+    png = { "png" },
+    svg = { "svg", "png" },
+    pdf = { "png", "svg", "pdf" },
+  }
+  for _, alt_fmt in ipairs(order[fmt] or { "png", "svg", "pdf" }) do
     local alt = media[rel .. "|" .. tostring(page) .. "|" .. alt_fmt]
     if alt then return alt.path, (alt.format or alt_fmt) end
   end
@@ -289,9 +294,8 @@ local function pdf_page_path(rel, page, fmt)
 end
 
 --- Figures are real pandoc Images (not raw HTML) so Quarto tracks them as
---- resources; the wrapper carries the placement styling. Single-page PDF
---- embeds use an <object> so the browser rasterizes at screen resolution
---- (stays sharp under reveal.js CSS scale; PPT gradients stay intact).
+--- resources; the wrapper carries the placement styling. PDF pages are
+--- pre-rasterized to PNG (default) so orientation matches Acrobat.
 local function figure_block(attrs)
   local raw = attrs.src
   if not raw or raw == "" then return media_error_block("{{< fig >}} without a src") end
@@ -302,7 +306,7 @@ local function figure_block(attrs)
 
   if ext == "pdf" then
     local page = tonumber(attrs.page or attrs.pages or "1") or 1
-    local fmt = (attrs.format or deck_get("media.pdf_format", "pdf")):lower()
+    local fmt = (attrs.format or deck_get("media.pdf_format", "png")):lower()
     src, rendered_fmt = pdf_page_path(rel, page, fmt)
     if not src then
       return media_error_block("no rendered page " .. page .. " for " .. rel
@@ -313,10 +317,9 @@ local function figure_block(attrs)
   local classes = media_class_list(attrs)
   local style = media_style(attrs)
 
-  -- Native PDF page: painted to a canvas by defense.js + pdf.js at the current
-  -- reveal scale / devicePixelRatio so it stays sharp and fills the media box.
+  -- Optional escape hatch: format=pdf still uses pdf.js. Prefer PNG.
   local src_ext = (src:match("%.([%a%d]+)$") or ""):lower()
-  if rendered_fmt == "pdf" or src_ext == "pdf" then
+  if (rendered_fmt == "pdf" or src_ext == "pdf") and (attrs.format or ""):lower() == "pdf" then
     local alt = esc(attrs.alt or "")
     local html = '<div class="' .. table.concat(classes, " ") .. '" style="' .. style .. '">'
       .. '<div class="d-pdf-frame">'
@@ -326,6 +329,13 @@ local function figure_block(attrs)
       html = html .. '<div class="d-media-caption">' .. attrs.caption .. "</div>"
     end
     return pandoc.RawBlock("html", html .. "</div>")
+  end
+
+  -- If prepare fell back to a PDF path without an explicit format=pdf request,
+  -- do not hand it to pdf.js (orientation bugs). Show a clear error instead.
+  if rendered_fmt == "pdf" or src_ext == "pdf" then
+    return media_error_block("PDF page render produced a .pdf but png was required for "
+      .. rel .. " — delete _generated/media and re-render")
   end
 
   local image = pandoc.Image({}, src, "", pandoc.Attr("", {}, { alt = attrs.alt or "" }))
@@ -934,7 +944,7 @@ function Deck:flush()
 
   page_group_seq = page_group_seq + 1
   local group = "pg" .. page_group_seq
-  local fmt = (attrs.format or deck_get("media.pdf_format", "pdf")):lower()
+  local fmt = (attrs.format or deck_get("media.pdf_format", "png")):lower()
 
   for i, page in ipairs(pages) do
     local page_attrs = {}

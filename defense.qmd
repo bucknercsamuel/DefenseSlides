@@ -3,11 +3,16 @@ format: defense-revealjs
 ---
 
 {{< include chapters/01-introduction/main.qmd >}}
-
+{{< include chapters/02-chapter02/main.qmd >}}
+{{< include chapters/03-chapter03/main.qmd >}}
+{{< include chapters/04-chapter04/main.qmd >}}
 {{< include chapters/05-chapter05/main.qmd >}}
 
 {{< closing >}}
-
 {{< include extras/next-chapter.qmd >}}
-
 {{< include extras/acknowledgements.qmd >}}
+
+{{< include chapters/02-chapter02/backup.qmd >}}
+{{< include chapters/03-chapter03/backup.qmd >}}
+{{< include chapters/04-chapter04/backup.qmd >}}
+{{< include chapters/05-chapter05/backup.qmd >}}

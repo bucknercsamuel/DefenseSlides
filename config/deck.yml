@@ -161,10 +161,11 @@ citations:
 media:
   default_width: "80%"       # of the content area
   default_pad: "0.75rem"     # vertical padding above/below a figure block
-  # Single-page PDF + pdf.js canvas is the reliable default for PowerPoint
-  # figures: sharp under reveal.js scale, gradients intact, fills the media box.
-  # Use "svg" for clean vector PDFs, "png" as a fallback (soft under CSS scale).
-  pdf_format: "pdf"
-  pdf_dpi: 300               # used for png rendering / fallback
+  # Pre-render each PDF page with pdftocairo. "png" is the default because
+  # pdf.js flips some PowerPoint pages (even when /Rotate is 0); PNG matches
+  # Acrobat/cairo orientation. dpi 220 ≈ 2× on a 960pt PPT slide — sharp under
+  # reveal scale without huge files. Use "pdf" only if you need pdf.js canvases.
+  pdf_format: "png"
+  pdf_dpi: 220
   # Keep full PDF page geometry (no CropBox / whitespace trim).
   pdf_trim: false

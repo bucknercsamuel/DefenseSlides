@@ -11,17 +11,5 @@ NOTE: Do not put Quarto shortcodes inside HTML comments.
 
 {{< backup-divider 1 >}}
 
-## Related Work in Detail
-
-- Extended related-work point one
-- Extended related-work point two
-
-## Notation Reference
-
-$$
-\begin{aligned}
-\state &\in \R^{n} && \text{state} \\
-\control &\in \Aset && \text{control input} \\
-\obs &\in \R^{m} && \text{observation}
-\end{aligned}
-$$
+## Backup Slides
+{{< pdfseq @3/backup.pdf pages="1-5" width=80% >}}

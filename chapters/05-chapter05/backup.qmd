@@ -4,36 +4,5 @@ Chapter 5 — backup slides
 
 {{< backup-divider 5 >}}
 
-{{< contributions 5 >}}
-
-## Open Questions
-
-- Open question one
-- Open question two
-
-## Timeline
-
-| Milestone | Target |
-|:----------|:-------|
-| Submission | Month YYYY |
-| Camera ready | Month YYYY |
-
-## Concept
-
-{{< fig @5/concept.pdf page=1 width=76% >}}
-
-## Preliminary Results
-
-- First preliminary result
-- Second preliminary result
-- What remains to be done
-
-## Where This Is Going
-
-Closing framing for the chapter and the dissertation as a whole.
-
-::: {.d-callout}
-This is the forward-looking statement that leads into the conclusion.
-:::
-
-[Appearing as {{< cite buckner2026cito >}}; extended in {{< cite buckner2026cito2 >}}]{.muted .small}
+## Backup Slides
+{{< pdfseq @5/backup.pdf pages="1-4" width=80% >}}

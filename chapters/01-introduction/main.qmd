@@ -11,13 +11,13 @@ NOTE: Do not put Quarto shortcodes inside HTML comments (they still expand).
 {{< chapter 1 >}}
 
 ## Motivation
-{{< pdfseq @1/main.pdf pages="1-10" width=100% >}}
+{{< pdfseq @1/main.pdf pages="1-10" width=80% >}}
 
 ## Motivation
-{{< pdfseq @1/main.pdf pages="11-14" width=100% >}}
+{{< pdfseq @1/main.pdf pages="11-14" width=80% >}}
 
 ## Motivation
-{{< pdfseq @1/main.pdf pages="15-16" width=100% >}}
+{{< pdfseq @1/main.pdf pages="15-16" width=80% >}}
 
 ## Dissertation Outline
 {{< outline reveal=sequential >}}

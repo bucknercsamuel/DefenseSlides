@@ -7,12 +7,32 @@ unrelated figures, plus a raster figure.
 
 {{< chapter 3 >}}
 
-## TODO
-{{< pdfseq @3/main.pdf pages="1-9" width=100% >}}
+## Active Sensing Guidance
+{{< pdfseq @3/main.pdf pages="1-12" width=80% >}}
+
+## Literature Advancements
+{{< pdfseq @3/main.pdf pages="13" width=80% >}}
+
+## Differentiable SLAM Filtering
+{{< pdfseq @3/main.pdf pages="14-16" width=80% >}}
+
+## Differentiable SLAM Filtering (Cont'd)
+{{< pdfseq @3/main.pdf pages="17-23" width=80% >}}
+
+## Smoothing Illustration
+{{< pdfseq @3/main.pdf pages="24-26" width=80% >}}
+
+## The ACT-SLAM Optimization Problem
+{{< pdfseq @3/main.pdf pages="27" width=80% >}}
 
 ## Powered Descent Demonstration
-{{< vid @3/demo.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true >}}
+{{< vid @3/demo.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click >}}
 
 ## Benchmark Comparisons
-{{< vid @3/compare.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true >}}
-We observe +34.1% and +44.3% improvement in information gain relative to benchmarks.
+{{< vid @3/compare.mp4 width=50% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click caption="We observe +34.1% and +44.3% improvement in information gain relative to benchmarks." >}}
+
+## Monte Carlo Validation
+{{< pdfseq @3/main.pdf pages="28" width=80% >}}
+
+## Connection to Autonomy Loop
+{{< pdfseq @3/main.pdf pages="29" width=80% >}}

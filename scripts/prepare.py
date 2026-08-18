@@ -8,8 +8,8 @@ _quarto.yml). It does three things:
    _generated/deck.json for the Lua filters and the browser-side JS to consume.
 2. Converts the math macros in config/macros.tex into a MathJax-ready payload.
 3. Scans every .qmd for {{< fig >}} / {{< pdfseq >}} / {{< vid >}} calls, renders
-   the requested PDF pages to SVG (or PNG), and records them in the same JSON so
-   the Lua filter never has to shell out.
+   the requested PDF pages to single-page PDF (default), SVG, or PNG, and records
+   them in the same JSON so the Lua filter never has to shell out.
 
 Only dependency outside the standard library is PyYAML.
 """
@@ -403,10 +403,123 @@ def slug(rel_path: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "-", rel_path.rsplit(".", 1)[0]).strip("-").lower()
 
 
-def render_pdf_page(pdf: Path, rel_path: str, page: int, fmt: str, dpi: int) -> str | None:
+def trim_png_whitespace(path: Path, threshold: int = 248, pad: int = 12) -> None:
+    """Crop near-white margins. PowerPoint-exported pages often waste 20–30% of
+    the frame on empty border; trimming lets width=100% media actually fill the
+    slide's content band.
+    """
+    try:
+        from PIL import Image
+    except ImportError:
+        warn("Pillow not installed; skipping pdf_trim")
+        return
+    try:
+        im = Image.open(path).convert("RGB")
+    except OSError as exc:
+        warn(f"could not open {path} for trim: {exc}")
+        return
+    # Content mask: non-near-white pixels. getbbox finds the non-zero region.
+    mask = im.convert("L").point(lambda p: 255 if p < threshold else 0)
+    bbox = mask.getbbox()
+    if not bbox:
+        return
+    left, top, right, bottom = bbox
+    left = max(0, left - pad)
+    top = max(0, top - pad)
+    right = min(im.size[0], right + pad)
+    bottom = min(im.size[1], bottom + pad)
+    cropped = im.crop((left, top, right, bottom))
+    if cropped.size == im.size:
+        return
+    cropped.save(path, optimize=True)
+
+
+def _content_bbox_pts(pdf: Path, page: int, threshold: int = 248, pad_pt: float = 9.0):
+    """Probe page content bounds in PDF points via a 72-dpi raster (1 px ≈ 1 pt)."""
+    try:
+        from PIL import Image
+    except ImportError:
+        warn("Pillow not installed; skipping pdf_trim")
+        return None
+    tmp_dir = MEDIA_OUT / "_trim_probe"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    stem = tmp_dir / f"probe-{os.getpid()}-{page}"
+    png = Path(str(stem) + ".png")
+    try:
+        cmd = [
+            "pdftocairo", "-png", "-f", str(page), "-l", str(page),
+            "-r", "72", "-singlefile", str(pdf), str(stem),
+        ]
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        if res.returncode != 0 or not png.exists():
+            return None
+        im = Image.open(png).convert("RGB")
+        mask = im.convert("L").point(lambda p: 255 if p < threshold else 0)
+        bbox = mask.getbbox()
+        if not bbox:
+            return None
+        left, top, right, bottom = bbox
+        w, h = im.size
+        left = max(0, left - pad_pt)
+        top = max(0, top - pad_pt)
+        right = min(w, right + pad_pt)
+        bottom = min(h, bottom + pad_pt)
+        # PDF y grows upward; raster y grows downward.
+        return (float(left), float(h - bottom), float(right), float(h - top))
+    except Exception as exc:  # noqa: BLE001
+        warn(f"trim probe failed for {pdf} p{page}: {exc}")
+        return None
+    finally:
+        for p in tmp_dir.glob(f"probe-{os.getpid()}-{page}*"):
+            try:
+                p.unlink()
+            except OSError:
+                pass
+
+
+def trim_pdf_whitespace(path: Path, page: int = 1) -> None:
+    """Set CropBox on a single-page PDF so PPT margins do not waste the slide."""
+    box = _content_bbox_pts(path, page)
+    if not box:
+        return
+    try:
+        from pypdf import PdfReader, PdfWriter
+        from pypdf.generic import RectangleObject
+    except ImportError:
+        warn("pypdf not installed; skipping pdf_trim for PDF pages")
+        return
+    try:
+        reader = PdfReader(str(path))
+        if not reader.pages:
+            return
+        pg = reader.pages[0]
+        pg.cropbox = RectangleObject(list(box))
+        writer = PdfWriter()
+        writer.add_page(pg)
+        with open(path, "wb") as fh:
+            writer.write(fh)
+    except Exception as exc:  # noqa: BLE001
+        warn(f"could not trim PDF {path}: {exc}")
+
+
+def render_pdf_page(
+    pdf: Path,
+    rel_path: str,
+    page: int,
+    fmt: str,
+    dpi: int,
+    *,
+    trim: bool = False,
+) -> str | None:
     """Render one page to _generated/media/<slug>/pNNN.<ext>; return project-relative path.
 
-    Tries SVG first when requested and silently falls back to PNG.
+    Formats:
+      - pdf: single-page PDF (best for PowerPoint exports — browser renders natively,
+        stays sharp under reveal.js CSS scale; gradients stay intact)
+      - svg: vector via pdftocairo (crisp for clean figures; PPT often breaks gradients)
+      - png: raster at pdf_dpi (soft under reveal scale; optional whitespace trim)
+
+    Falls back along pdf → svg → png when the requested format fails.
     """
     if not shutil.which("pdftocairo"):
         warn("pdftocairo not on PATH; cannot convert PDF pages")
@@ -416,14 +529,24 @@ def render_pdf_page(pdf: Path, rel_path: str, page: int, fmt: str, dpi: int) -> 
     out_dir.mkdir(parents=True, exist_ok=True)
 
     def attempt(kind: str) -> Path | None:
-        ext = "svg" if kind == "svg" else "png"
-        target = out_dir / f"p{page:03d}.{ext}"
+        if trim and kind in ("png", "pdf"):
+            # Distinct name so toggling pdf_trim does not reuse a stale cache entry.
+            target = out_dir / f"p{page:03d}.trim.{kind}"
+        else:
+            target = out_dir / f"p{page:03d}.{kind}"
         if target.exists() and target.stat().st_mtime >= pdf.stat().st_mtime and target.stat().st_size > 64:
             return target
+
+        # Prefix path (no extension): png -singlefile adds .png; svg uses the full
+        # target path; pdf may write either pNNN.pdf or extensionless pNNN (MiKTeX).
+        cairo_out = out_dir / f"p{page:03d}"
         cmd = ["pdftocairo", f"-{kind}", "-f", str(page), "-l", str(page)]
         if kind == "png":
             cmd += ["-r", str(dpi), "-singlefile"]
-        cmd += [str(pdf), str(target if kind == "svg" else target.with_suffix(""))]
+        if kind == "svg":
+            cmd += [str(pdf), str(target)]
+        else:
+            cmd += [str(pdf), str(cairo_out)]
         try:
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
         except Exception as exc:  # noqa: BLE001
@@ -432,21 +555,110 @@ def render_pdf_page(pdf: Path, rel_path: str, page: int, fmt: str, dpi: int) -> 
         if res.returncode != 0:
             warn(f"pdftocairo {kind} failed on {pdf} p{page}: {res.stderr.strip()[:200]}")
             return None
-        return target if target.exists() and target.stat().st_size > 64 else None
 
-    got = attempt("svg") if fmt == "svg" else None
-    if got is None:
-        got = attempt("png")
-    if got is None:
-        return None
-    return got.relative_to(ROOT).as_posix()
+        if kind == "svg":
+            written = target
+        elif kind == "pdf":
+            written = out_dir / f"p{page:03d}.pdf"
+            bare = out_dir / f"p{page:03d}"
+            if not written.exists() and bare.exists() and bare.is_file():
+                bare.replace(written)
+        else:
+            written = out_dir / f"p{page:03d}.png"
+
+        if not written.exists() or written.stat().st_size <= 64:
+            return None
+
+        if kind == "png" and trim:
+            if written != target:
+                written.replace(target)
+            trim_png_whitespace(target)
+            return target if target.exists() else None
+        if kind == "pdf" and trim:
+            if written != target:
+                written.replace(target)
+            # Probe uses page 1 of the already-extracted single-page file.
+            trim_pdf_whitespace(target, page=1)
+            return target if target.exists() else None
+        return written
+
+    order = {"pdf": ["pdf", "svg", "png"], "svg": ["svg", "png"], "png": ["png"]}
+    for kind in order.get(fmt, ["pdf", "svg", "png"]):
+        got = attempt(kind)
+        if got is not None:
+            return got.relative_to(ROOT).as_posix()
+    return None
 
 
 ICON_EXTS = (".svg", ".png", ".jpg", ".jpeg", ".webp", ".pdf")
 
 
+def trim_icon_to_content(
+    src: Path,
+    dest: Path,
+    *,
+    white_thresh: int = 250,
+    erode: int = 3,
+    pad: int = 4,
+) -> Path | None:
+    """Crop only transparent / near-pure-white matte around an icon.
+
+    Does not strip light-gray figure plate — that belongs to the graphic and
+    removing it made cover look over-zoomed. True crop-to-fit is CSS cover.
+    """
+    try:
+        from PIL import Image, ImageFilter, ImageChops
+    except ImportError:
+        warn("Pillow not installed; skipping icon trim")
+        return None
+    try:
+        im = Image.open(src)
+    except OSError as exc:
+        warn(f"could not open icon {src}: {exc}")
+        return None
+
+    if dest.exists() and dest.stat().st_mtime >= src.stat().st_mtime and dest.stat().st_size > 64:
+        return dest
+
+    rgba = im.convert("RGBA")
+    alpha = rgba.split()[3]
+    base = Image.new("RGB", rgba.size, (255, 255, 255))
+    base.paste(rgba, mask=alpha)
+
+    r, g, b = base.split()
+    # Near-pure white only (not matplotlib ~235 plate).
+    inv_r = r.point(lambda p: 255 if p < white_thresh else 0)
+    inv_g = g.point(lambda p: 255 if p < white_thresh else 0)
+    inv_b = b.point(lambda p: 255 if p < white_thresh else 0)
+    color = ImageChops.lighter(ImageChops.lighter(inv_r, inv_g), inv_b)
+    opaque = alpha.point(lambda p: 255 if p >= 8 else 0)
+    mask = ImageChops.multiply(color, opaque)
+
+    k = erode if erode % 2 == 1 else erode + 1
+    if k >= 3:
+        mask = mask.filter(ImageFilter.MinFilter(k))
+
+    bbox = mask.getbbox()
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not bbox:
+        base.save(dest, optimize=True)
+        return dest
+
+    left, top, right, bottom = bbox
+    left = max(0, left - pad)
+    top = max(0, top - pad)
+    right = min(base.size[0], right + pad)
+    bottom = min(base.size[1], bottom + pad)
+    base.crop((left, top, right, bottom)).save(dest, optimize=True)
+    return dest
+
+
 def resolve_chapter_icon(chapter: dict, deck_cfg: dict) -> str | None:
-    """Locate chapters/<dir>/media/chpt_icon.{ext}; PDF icons are rasterized to page 1."""
+    """Locate chapters/<dir>/media/chpt_icon.{ext} for outline / hero tiles.
+
+    PDF icons are rasterized to page 1. Raster icons get a light matte trim into
+    _generated; CSS background-size:cover does crop-to-fit in the tile.
+    """
     d = chapter.get("dir")
     if not d:
         return None
@@ -462,12 +674,25 @@ def resolve_chapter_icon(chapter: dict, deck_cfg: dict) -> str | None:
     if found is None:
         return None
     rel = found.relative_to(ROOT).as_posix()
-    if found.suffix.lower() != ".pdf":
+
+    src = found
+    if found.suffix.lower() == ".pdf":
+        mcfg = deck_cfg.get("media", {}) or {}
+        dpi = int(mcfg.get("pdf_dpi", 300))
+        rendered = render_pdf_page(found, rel, 1, "png", dpi, trim=False)
+        if not rendered:
+            return None
+        src = ROOT / rendered
+
+    if src.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
         return rel
-    mcfg = deck_cfg.get("media", {}) or {}
-    fmt = str(mcfg.get("pdf_format", "svg")).lower()
-    dpi = int(mcfg.get("pdf_dpi", 300))
-    return render_pdf_page(found, rel, 1, fmt, dpi) or None
+
+    # New name busts the over-aggressive fill.png cache from earlier trims.
+    out = MEDIA_OUT / slug(rel) / "chpt_icon.fit.png"
+    trimmed = trim_icon_to_content(src, out)
+    if trimmed is None:
+        return src.relative_to(ROOT).as_posix()
+    return trimmed.relative_to(ROOT).as_posix()
 
 
 SHORTCODE_RE = re.compile(r"\{\{<\s*(fig|pdfseq|vid|collage)\s+(.*?)>\}\}", re.DOTALL)
@@ -485,8 +710,10 @@ def parse_shortcode_args(blob: str) -> tuple[list[str], dict[str, str]]:
 def scan_media(deck_cfg: dict, aliases: dict[str, str]) -> dict:
     """Find every media reference in the deck and pre-render PDF pages."""
     mcfg = deck_cfg.get("media", {})
-    default_fmt = str(mcfg.get("pdf_format", "svg")).lower()
+    default_fmt = str(mcfg.get("pdf_format", "pdf")).lower()
     dpi = int(mcfg.get("pdf_dpi", 300))
+    # Default off: preserve full PDF page geometry (no CropBox / PNG trim).
+    trim = bool(mcfg.get("pdf_trim", False))
 
     manifest: dict[str, dict] = {}
     page_counts: dict[str, int] = {}
@@ -539,6 +766,8 @@ def scan_media(deck_cfg: dict, aliases: dict[str, str]) -> dict:
                 page_counts[rel] = n_pages
 
             fmt = str(kwargs.get("format", default_fmt)).lower()
+            # Trim only applies to PNG output (including PNG fallback from pdf/svg).
+            page_trim = trim
             if name == "pdfseq":
                 spec = kwargs.get("pages", "all")
             else:
@@ -547,9 +776,18 @@ def scan_media(deck_cfg: dict, aliases: dict[str, str]) -> dict:
                 mkey = f"{rel}|{page}|{fmt}"
                 if mkey in manifest:
                     continue
-                out = render_pdf_page(abs_path, rel, page, fmt, dpi)
+                out = render_pdf_page(abs_path, rel, page, fmt, dpi, trim=page_trim)
                 if out:
-                    manifest[mkey] = {"path": out, "page": page, "source": rel}
+                    # Record the format that was actually written (fallback may change it).
+                    actual = Path(out).suffix.lstrip(".").lower()
+                    if actual == "trim":
+                        actual = "png"
+                    manifest[mkey] = {
+                        "path": out,
+                        "page": page,
+                        "source": rel,
+                        "format": actual or fmt,
+                    }
 
     return {"pages": manifest, "page_counts": page_counts, "collages": collages}
 
@@ -718,6 +956,13 @@ def main() -> int:
 
     fonts_css = build_fonts_css(deck)
     (GEN / "fonts.css").write_text(fonts_css, encoding="utf-8")
+
+    # pdf.js worker (main library is inlined by deck.lua; worker stays on disk).
+    pdfjs_src = ROOT / "_extensions" / "defense" / "resources" / "pdfjs" / "pdf.worker.min.js"
+    if pdfjs_src.exists():
+        pdfjs_out = GEN / "pdfjs"
+        pdfjs_out.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(pdfjs_src, pdfjs_out / "pdf.worker.min.js")
 
     info(f"prepared {len(refs)} references, {len(media['pages'])} PDF page renders, "
          f"{len(payload['nav'])} enabled chapters, {len(fonts_css) // 1024} KB of font CSS")

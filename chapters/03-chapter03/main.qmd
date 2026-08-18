@@ -7,4 +7,12 @@ unrelated figures, plus a raster figure.
 
 {{< chapter 3 >}}
 
+## TODO
+{{< pdfseq @3/main.pdf pages="1-9" width=100% >}}
+
+## Powered Descent Demonstration
 {{< vid @3/demo.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true >}}
+
+## Benchmark Comparisons
+{{< vid @3/compare.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true >}}
+We observe +34.1% and +44.3% improvement in information gain relative to benchmarks.

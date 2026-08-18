@@ -60,7 +60,9 @@ $presentation-heading-color: #1a1a1a;
 .reveal .slides > section > section {
   box-sizing: border-box;
   min-height: 100%;
-  padding: calc(var(--d-banner-h) + 22px) var(--d-pad-x) calc(var(--d-footer-h) + 10px);
+  // Tight clearance under the banner and above the footer so width=100% media
+  // can use nearly the full content band.
+  padding: calc(var(--d-banner-h) + 8px) var(--d-pad-x) calc(var(--d-footer-h) + 6px);
 }
 
 .reveal .slides > section.present,
@@ -143,30 +145,31 @@ html.print-pdf .reveal .slides section:not(.stack) {
   height: var(--d-banner-h);
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: space-between;
+  gap: 24px;
   padding: 0 var(--d-pad-x);
   background: var(--d-bg);
   border-bottom: 1px solid var(--d-rule);
 }
 
-// University + lab logos: right-aligned strip just under the nav bar. Sized
-// from config (`banner_logos[].height`); CSS only sets the layout defaults.
-.reveal .d-brand-logos {
-  top: calc(var(--d-banner-h) + 10px);
-  right: var(--d-pad-x);
-  left: auto;
-  width: auto;
+// University + lab logos sit in the banner's top-right, sized to 80% of the
+// banner height so there is ~10% clearance above and below.
+.reveal .d-banner .d-brand-logos {
+  position: static;
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 22px;
+  gap: 14px;
+  height: 100%;
+  flex: 0 0 auto;
   pointer-events: none;
 }
 
-.reveal .d-brand-logos img {
-  height: 7.5rem;
+.reveal .d-banner .d-brand-logos img {
+  height: 80%;
   width: auto;
-  max-width: 280px;
+  max-height: 80%;
+  max-width: none;
   object-fit: contain;
   margin: 0;
   border: 0;
@@ -178,6 +181,8 @@ html.print-pdf .reveal .slides section:not(.stack) {
 .reveal .d-nav {
   display: flex;
   align-items: stretch;
+  flex: 1 1 auto;
+  min-width: 0;
   gap: 6px;
   flex: 1 1 auto;
   min-width: 0;
@@ -530,9 +535,7 @@ html.print-pdf .reveal .slides section:not(.stack) {
   min-width: 0;
   min-height: 0;
   align-self: stretch;
-  // Clear the floating brand logos (right-aligned under the nav bar).
-  margin-top: 4.25rem;
-  height: calc(100% - 4.25rem);
+  height: 100%;
   box-sizing: border-box;
 }
 
@@ -566,7 +569,7 @@ html.print-pdf .reveal .slides section:not(.stack) {
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.10);
-  background: var(--d-accent-pale);
+  background: #fff;
   border: 1px solid var(--d-rule);
 }
 
@@ -588,14 +591,19 @@ html.print-pdf .reveal .slides section:not(.stack) {
   top: calc(var(--s) + var(--gy) + var(--s) / 2);
 }
 
-.reveal .d-outline-icons.is-stagger .d-outline-icon img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  margin: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
+// Art layer: cover the tile (crop-to-fit). Optional zoom > 1 only if a figure
+// still shows plate matte after prepare's trim.
+.reveal .d-outline-icon-art {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% * var(--d-outline-icon-zoom, 1));
+  height: calc(100% * var(--d-outline-icon-zoom, 1));
+  transform: translate(-50%, -50%);
+  background-color: #fff;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
 }
 
 // Chapter opener: one configurable icon, centered in the right column.
@@ -607,22 +615,17 @@ html.print-pdf .reveal .slides section:not(.stack) {
 }
 
 .reveal .d-outline-icon-hero {
+  position: relative;
   width: min(var(--d-outline-icon-hero, 400px), 100%);
   height: min(var(--d-outline-icon-hero, 400px), 100%);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
 }
 
-.reveal .d-outline-icon-hero img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  margin: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  border-radius: 8px;
+.reveal .d-outline-icon-hero .d-outline-icon-art {
+  width: calc(100% * var(--d-outline-icon-zoom-hero, var(--d-outline-icon-zoom, 1)));
+  height: calc(100% * var(--d-outline-icon-zoom-hero, var(--d-outline-icon-zoom, 1)));
 }
 
 // ---------------------------------------------------------------------------
@@ -719,8 +722,7 @@ html.print-pdf .reveal .slides section:not(.stack) {
 
 .reveal .d-media img,
 .reveal .d-media video,
-.reveal .d-media object,
-.reveal .d-media embed {
+.reveal .d-media canvas.d-pdf-canvas {
   display: block;
   margin: 0 auto;
   max-width: 100%;
@@ -734,19 +736,74 @@ html.print-pdf .reveal .slides section:not(.stack) {
 }
 
 // A media block that should soak up all remaining vertical space (the
-// image-only case) shrinks to fit rather than overflowing the slide.
-// flex-basis 0 gives the block a definite height once laid out, which is what
-// lets `max-height: 100%` on the image shrink a tall figure to fit.
+// image-only / width=100% case). flex-basis 0 gives the block a definite height
+// once laid out, which is what lets the image fill top-to-bottom.
 .reveal .d-media.d-media-fill {
   flex: 1 1 0%;
+  align-self: stretch;
   min-height: 0;
+  height: 100%;
+  padding-top: var(--d-pad-top, 0);
+  padding-bottom: var(--d-pad-bottom, 0);
+}
+
+// Pandoc wraps images in <p>; that wrapper must participate in the flex height
+// chain or max-height: 100% on the img has nothing to resolve against.
+// position:relative + absolute children keeps intrinsic SVG sizes from blowing
+// out the flex item (SVG as <img> often ignores height:100% otherwise).
+.reveal .d-media.d-media-fill > p,
+.reveal .d-media.d-media-fill > .quarto-figure,
+.reveal .d-media.d-media-fill > figure,
+.reveal .d-media.d-media-fill > .d-pdf-frame {
+  position: relative;
+  flex: 1 1 0%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 .reveal .d-media.d-media-fill img,
 .reveal .d-media.d-media-fill video,
-.reveal .d-media.d-media-fill object {
+.reveal .d-media.d-media-fill > p img,
+.reveal .d-media.d-media-fill > .quarto-figure img,
+.reveal .d-media.d-media-fill > figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
   max-height: 100%;
   min-height: 0;
+  margin: 0;
+  object-fit: contain;
+}
+
+// PDF pages: frame fills; canvas is sized by defense.js to contain-fit the page.
+.reveal .d-media > .d-pdf-frame {
+  width: var(--d-media-width, 80%);
+  max-width: 100%;
+}
+
+.reveal .d-media.d-media-fill > .d-pdf-frame {
+  width: 100%;
+}
+
+.reveal .d-media:not(.d-media-fill) > .d-pdf-frame {
+  aspect-ratio: 16 / 9;
+  max-height: 70vh;
+}
+
+.reveal .d-media canvas.d-pdf-canvas {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  background: #fff;
 }
 
 .reveal .d-media-caption {

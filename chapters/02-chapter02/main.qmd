@@ -10,5 +10,8 @@ the @2/ shorthand.
 
 {{< chapter 2 >}}
 
-## Motivation
+## TODO
 {{< pdfseq @2/main.pdf pages="1-3" width=100% >}}
+
+## Powered Descent Demonstration
+{{< vid @2/demo.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true >}}

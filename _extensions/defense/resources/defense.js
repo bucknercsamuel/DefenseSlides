@@ -37,20 +37,20 @@
   // Build
   // -------------------------------------------------------------------------
   function buildBrandLogos() {
-    // Right-aligned strip just under the nav bar. Accepts the new banner_logos
-    // list or a legacy single banner_logo.
+    // Right-aligned strip inside the nav banner. Accepts banner_logos list or a
+    // legacy single banner_logo. Height is CSS-driven (80% of the banner = 10%
+    // top/bottom margin); per-logo `height` in deck.yml is ignored here.
     var logos = deck.banner_logos;
     if (!logos || !logos.length) {
       var one = deck.banner_logo;
       logos = one && one.src ? [one] : [];
     }
-    var wrap = el("div", "d-chrome d-brand-logos");
+    var wrap = el("div", "d-brand-logos");
     logos.forEach(function (logo) {
       if (!logo || !logo.src) return;
       var img = document.createElement("img");
       img.src = logo.src;
       img.alt = "";
-      if (logo.height) img.style.height = logo.height + "rem";
       wrap.appendChild(img);
     });
     return wrap;
@@ -75,8 +75,7 @@
       navEl.appendChild(item);
     });
     banner.appendChild(navEl);
-
-    var brand = buildBrandLogos();
+    banner.appendChild(buildBrandLogos());
 
     var footer = el("div", "d-chrome d-footer");
     var talk = deck.talk || {};
@@ -84,12 +83,11 @@
     var page = el("div", "d-footer-page", "");
     footer.appendChild(page);
 
-    chrome = { banner: banner, brand: brand, nav: navEl, footer: footer, page: page };
+    chrome = { banner: banner, brand: null, nav: navEl, footer: footer, page: page };
 
     var slides = document.querySelector(".reveal .slides");
     if (!slides) return;
     slides.appendChild(banner);
-    slides.appendChild(brand);
     slides.appendChild(footer);
   }
 
@@ -172,7 +170,6 @@
     slides.forEach(function (s) {
       if (s.classList.contains("d-title-slide")) return;
       var banner = chrome.banner.cloneNode(true);
-      var brand = chrome.brand ? chrome.brand.cloneNode(true) : null;
       var footer = chrome.footer.cloneNode(true);
       var current = s.dataset.chapter || "";
       Array.prototype.forEach.call(banner.querySelectorAll(".d-nav-item"), function (item) {
@@ -182,11 +179,9 @@
       var page = footer.querySelector(".d-footer-page");
       if (page) page.innerHTML = footerTextFor(s);
       s.appendChild(banner);
-      if (brand) s.appendChild(brand);
       s.appendChild(footer);
     });
     if (chrome.banner.parentNode) chrome.banner.parentNode.removeChild(chrome.banner);
-    if (chrome.brand && chrome.brand.parentNode) chrome.brand.parentNode.removeChild(chrome.brand);
     if (chrome.footer.parentNode) chrome.footer.parentNode.removeChild(chrome.footer);
   }
 
@@ -243,6 +238,106 @@
   }
 
   // -------------------------------------------------------------------------
+  // PDF pages → canvas (pdf.js). Reveal CSS-scales .slides, which softens
+  // bitmaps; painting at Reveal.getScale()*devicePixelRatio keeps pages sharp
+  // and avoids Chrome's <object> PDF viewer chrome.
+  // -------------------------------------------------------------------------
+  var pdfDocCache = {};
+  var pdfRenderToken = new WeakMap();
+
+  function pdfLib() {
+    var lib = window.pdfjsLib || window["pdfjs-dist/build/pdf"] || null;
+    if (lib && lib.GlobalWorkerOptions && !lib._defenseWorkerConfigured) {
+      lib.GlobalWorkerOptions.workerSrc = "_generated/pdfjs/pdf.worker.min.js";
+      lib._defenseWorkerConfigured = true;
+    }
+    return lib;
+  }
+
+  function loadPdf(src) {
+    if (pdfDocCache[src]) return pdfDocCache[src];
+    var lib = pdfLib();
+    if (!lib) return Promise.reject(new Error("pdf.js missing"));
+    pdfDocCache[src] = lib.getDocument({ url: src }).promise;
+    return pdfDocCache[src];
+  }
+
+  function renderPdfCanvas(canvas) {
+    var src = canvas.getAttribute("data-pdf-src");
+    if (!src) return;
+    var frame = canvas.parentElement;
+    if (!frame) return;
+
+    var slideScale = window.Reveal && Reveal.getScale ? Reveal.getScale() : 1;
+    if (!isFinite(slideScale) || slideScale <= 0) slideScale = 1;
+    var dpr = window.devicePixelRatio || 1;
+    // Never paint below 1× slide CSS pixels — headless / small windows use
+    // scale<1 and would otherwise look soft even after a successful render.
+    var pixelScale = Math.max(slideScale, 1) * dpr;
+
+    // Frame box in slide coordinates (pre-scale).
+    var boxW = frame.clientWidth;
+    var boxH = frame.clientHeight;
+    if (boxW < 4 || boxH < 4) return;
+
+    var token = (pdfRenderToken.get(canvas) || 0) + 1;
+    pdfRenderToken.set(canvas, token);
+
+    loadPdf(src)
+      .then(function (pdf) {
+        return pdf.getPage(1);
+      })
+      .then(function (page) {
+        if (pdfRenderToken.get(canvas) !== token) return null;
+        var base = page.getViewport({ scale: 1 });
+        var fit = Math.min(boxW / base.width, boxH / base.height);
+        if (!isFinite(fit) || fit <= 0) return null;
+        var cssW = base.width * fit;
+        var cssH = base.height * fit;
+        var viewport = page.getViewport({ scale: fit * pixelScale });
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        canvas.style.width = cssW + "px";
+        canvas.style.height = cssH + "px";
+        var ctx = canvas.getContext("2d", { alpha: false });
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+          if (pdfRenderToken.get(canvas) !== token) return;
+          canvas.classList.add("d-pdf-ready");
+          canvas.classList.remove("d-pdf-failed");
+        });
+      })
+      .catch(function (err) {
+        console.warn("[defense] PDF render failed:", src, err);
+        canvas.classList.add("d-pdf-failed");
+        canvas.classList.remove("d-pdf-ready");
+      });
+  }
+
+  function renderPdfCanvases(root) {
+    if (!pdfLib()) return;
+    var scope = root || document;
+    var list = scope.querySelectorAll
+      ? scope.querySelectorAll("canvas.d-pdf-canvas")
+      : [];
+    Array.prototype.forEach.call(list, renderPdfCanvas);
+  }
+
+  function schedulePdfRender(root) {
+    // Two rAFs: wait until reveal finishes applying its scale transform.
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        renderPdfCanvases(root);
+      });
+    });
+  }
+
+  function currentSlideRoot() {
+    return (window.Reveal && Reveal.getCurrentSlide && Reveal.getCurrentSlide()) || document;
+  }
+
+  // -------------------------------------------------------------------------
   // Boot
   // -------------------------------------------------------------------------
   function init() {
@@ -250,11 +345,18 @@
     numberPages();
     update(Reveal.getCurrentSlide());
     fitLayout();
-    Reveal.on("resize", fitLayout);
+    // Only the visible slide: painting every PDF up front races the worker and
+    // often leaves the current slide blank under headless / slow disks.
+    schedulePdfRender(currentSlideRoot());
+    Reveal.on("resize", function () {
+      fitLayout();
+      schedulePdfRender(currentSlideRoot());
+    });
 
     Reveal.on("slidechanged", function (e) {
       update(e.currentSlide);
       fitLayout();
+      schedulePdfRender(e.currentSlide);
     });
     Reveal.on("overviewshown", function () {
       var r = document.querySelector(".reveal");
@@ -262,9 +364,15 @@
     });
     Reveal.on("overviewhidden", function () {
       update(Reveal.getCurrentSlide());
+      schedulePdfRender(currentSlideRoot());
     });
 
-    if (isPrinting()) materializeForPrint();
+    if (isPrinting()) {
+      materializeForPrint();
+      setTimeout(function () {
+        schedulePdfRender(document);
+      }, 200);
+    }
   }
 
   function whenReady(cb) {

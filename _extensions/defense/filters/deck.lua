@@ -219,12 +219,21 @@ end
 -- Media
 -- ---------------------------------------------------------------------------
 
+local function is_full_width(width)
+  if not width then return false end
+  local w = tostring(width):gsub("%s+", ""):lower()
+  return w == "100%" or w == "100" or w == "1"
+end
+
 local function media_style(attrs, extra)
   local width = attrs.width or deck_get("media.default_width", "80%")
   local default_pad = deck_get("media.default_pad", "0.75rem")
   local pad = attrs.pad
-  local pad_top = attrs["pad-top"] or pad or default_pad
-  local pad_bottom = attrs["pad-bottom"] or pad or default_pad
+  -- width=100% means "use the whole content band": zero default pad so the
+  -- figure reaches from just under the title to just above the footer.
+  local zero = is_full_width(width) and "0" or default_pad
+  local pad_top = attrs["pad-top"] or pad or zero
+  local pad_bottom = attrs["pad-bottom"] or pad or zero
   local style = "--d-media-width:" .. esc(width)
     .. ";--d-pad-top:" .. esc(pad_top)
     .. ";--d-pad-bottom:" .. esc(pad_bottom)
@@ -233,7 +242,15 @@ end
 
 local function media_class_list(attrs)
   local classes = { "d-media" }
-  if not is_falsey(attrs.fill) then table.insert(classes, "d-media-fill") end
+  local width = attrs.width or deck_get("media.default_width", "80%")
+  -- fill=true by default for width=100%; otherwise fill unless fill=false.
+  local fill
+  if attrs.fill ~= nil then
+    fill = not is_falsey(attrs.fill)
+  else
+    fill = is_full_width(width)
+  end
+  if fill then table.insert(classes, "d-media-fill") end
   if attrs.class then table.insert(classes, attrs.class) end
   return classes
 end
@@ -256,35 +273,59 @@ local function media_error_block(message)
   return pandoc.RawBlock("html", media_error(message))
 end
 
---- Resolve one page of a master PDF to the pre-rendered image path.
+--- Resolve one page of a master PDF to the pre-rendered media path.
 local function pdf_page_path(rel, page, fmt)
   local media = load_config().media.pages or {}
   local key = rel .. "|" .. tostring(page) .. "|" .. fmt
   local hit = media[key]
-  if hit then return hit.path end
-  -- prepare.py falls back to png when svg conversion fails
-  local alt = media[rel .. "|" .. tostring(page) .. "|png"]
-  if alt then return alt.path end
-  return nil
+  if hit then return hit.path, (hit.format or fmt) end
+  -- Fallbacks match prepare.py's conversion order.
+  local order = { pdf = { "pdf", "svg", "png" }, svg = { "svg", "png" }, png = { "png" } }
+  for _, alt_fmt in ipairs(order[fmt] or { "pdf", "svg", "png" }) do
+    local alt = media[rel .. "|" .. tostring(page) .. "|" .. alt_fmt]
+    if alt then return alt.path, (alt.format or alt_fmt) end
+  end
+  return nil, nil
 end
 
 --- Figures are real pandoc Images (not raw HTML) so Quarto tracks them as
---- resources; the wrapper carries the placement styling.
+--- resources; the wrapper carries the placement styling. Single-page PDF
+--- embeds use an <object> so the browser rasterizes at screen resolution
+--- (stays sharp under reveal.js CSS scale; PPT gradients stay intact).
 local function figure_block(attrs)
   local raw = attrs.src
   if not raw or raw == "" then return media_error_block("{{< fig >}} without a src") end
   local rel = expand_path(raw)
   local ext = (rel:match("%.([%a%d]+)$") or ""):lower()
   local src = rel
+  local rendered_fmt = nil
 
   if ext == "pdf" then
     local page = tonumber(attrs.page or attrs.pages or "1") or 1
-    local fmt = (attrs.format or deck_get("media.pdf_format", "svg")):lower()
-    src = pdf_page_path(rel, page, fmt)
+    local fmt = (attrs.format or deck_get("media.pdf_format", "pdf")):lower()
+    src, rendered_fmt = pdf_page_path(rel, page, fmt)
     if not src then
       return media_error_block("no rendered page " .. page .. " for " .. rel
         .. " (re-run the render)")
     end
+  end
+
+  local classes = media_class_list(attrs)
+  local style = media_style(attrs)
+
+  -- Native PDF page: painted to a canvas by defense.js + pdf.js at the current
+  -- reveal scale / devicePixelRatio so it stays sharp and fills the media box.
+  local src_ext = (src:match("%.([%a%d]+)$") or ""):lower()
+  if rendered_fmt == "pdf" or src_ext == "pdf" then
+    local alt = esc(attrs.alt or "")
+    local html = '<div class="' .. table.concat(classes, " ") .. '" style="' .. style .. '">'
+      .. '<div class="d-pdf-frame">'
+      .. '<canvas class="d-pdf-canvas" data-pdf-src="' .. esc(src) .. '" '
+      .. 'role="img" aria-label="' .. alt .. '"></canvas></div>'
+    if attrs.caption and attrs.caption ~= "" then
+      html = html .. '<div class="d-media-caption">' .. attrs.caption .. "</div>"
+    end
+    return pandoc.RawBlock("html", html .. "</div>")
   end
 
   local image = pandoc.Image({}, src, "", pandoc.Attr("", {}, { alt = attrs.alt or "" }))
@@ -292,8 +333,8 @@ local function figure_block(attrs)
   local caption = caption_block(attrs)
   if caption then table.insert(content, caption) end
 
-  return pandoc.Div(content, pandoc.Attr("", media_class_list(attrs), {
-    style = media_style(attrs),
+  return pandoc.Div(content, pandoc.Attr("", classes, {
+    style = style,
   }))
 end
 
@@ -413,8 +454,11 @@ local function outline_html(focus, sequential)
       if tostring(block.number) == tostring(focus) then hero = block; break end
     end
     if hero and hero.icon and hero.icon ~= "" then
-      table.insert(parts, '<div class="d-outline-icon-hero">'
-        .. '<img src="' .. esc(hero.icon) .. '" alt=""></div>')
+      -- CSS background (not <img>): reveal's global img max-width/height:95%
+      -- letterboxed tiles no matter how hard we override object-fit.
+      table.insert(parts, '<div class="d-outline-icon-hero" role="img" aria-hidden="true">'
+        .. '<div class="d-outline-icon-art" style="background-image:url(\''
+        .. esc(hero.icon) .. "');background-size:cover;background-position:center\"></div></div>")
     end
   else
     -- Pack wraps the absolutely-positioned brick stagger so defense.js can
@@ -429,7 +473,9 @@ local function outline_html(focus, sequential)
           attrs = attrs .. ' data-fragment-index="' .. tostring(i - 1) .. '"'
         end
         table.insert(parts, '<div class="' .. table.concat(classes, " ") .. '"'
-          .. attrs .. '><img src="' .. esc(block.icon) .. '" alt=""></div>')
+          .. attrs .. ' role="img" aria-hidden="true">'
+          .. '<div class="d-outline-icon-art" style="background-image:url(\''
+          .. esc(block.icon) .. "');background-size:cover;background-position:center\"></div></div>")
       end
     end
     table.insert(parts, "</div>")
@@ -794,7 +840,7 @@ function Deck:flush()
 
   page_group_seq = page_group_seq + 1
   local group = "pg" .. page_group_seq
-  local fmt = (attrs.format or deck_get("media.pdf_format", "svg")):lower()
+  local fmt = (attrs.format or deck_get("media.pdf_format", "pdf")):lower()
 
   for i, page in ipairs(pages) do
     local page_attrs = {}
@@ -991,6 +1037,13 @@ local function inject_head()
 
   local js = read_file(ext_dir() .. "/resources/defense.js")
   if js then
+    local pdfjs = read_file(ext_dir() .. "/resources/pdfjs/pdf.min.js")
+    if pdfjs and pdfjs ~= "" then
+      -- Worker file is copied to _generated/pdfjs/ by prepare.py.
+      quarto.doc.include_text("after-body", "<script>" .. pdfjs .. "</script>")
+    else
+      warn("could not read resources/pdfjs/pdf.min.js; PDF pages will not paint")
+    end
     quarto.doc.include_text("after-body", "<script>" .. js .. "</script>")
   else
     warn("could not read resources/defense.js; the deck will render without chrome")

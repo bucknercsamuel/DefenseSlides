@@ -146,12 +146,59 @@ SHOW_FRAGMENTS = """
 </body>"""
 
 
-def make_shot_copy(*, probe: bool = False, fragments: bool = False) -> Path | None:
-    """Optional deck copy with probe / all-fragments injects, next to defense.html."""
-    if not probe and not fragments:
-        return None
+# Wait until pdf.js has painted canvases on the current slide (or timed out).
+WAIT_PDF = """
+<script>
+(function(){
+  function canvases(){
+    var s = document.querySelector('.reveal .slides > section.present') || document;
+    return Array.prototype.slice.call(s.querySelectorAll('canvas.d-pdf-canvas'));
+  }
+  function painted(c){
+    return c.classList.contains('d-pdf-failed') || c.classList.contains('d-pdf-ready');
+  }
+  function whenReady(cb){
+    if (window.Reveal && Reveal.isReady && Reveal.isReady()) return cb();
+    if (window.Reveal && Reveal.on) return Reveal.on('ready', cb);
+    setTimeout(function(){ whenReady(cb); }, 25);
+  }
+  whenReady(function(){
+    var start = Date.now();
+    (function poll(){
+      var list = canvases();
+      var pending = list.some(function(c){ return !painted(c); });
+      var hasPdf = list.length > 0;
+      if ((hasPdf && !pending) || Date.now() - start > 20000) {
+        // Headless Chrome often omits canvas pixels from --screenshot; promote
+        // painted canvases to <img> so the shot (and print) see the bitmap.
+        list.forEach(function(c){
+          if (!c.classList.contains('d-pdf-ready')) return;
+          try {
+            var img = new Image();
+            img.src = c.toDataURL('image/png');
+            img.alt = c.getAttribute('aria-label') || '';
+            img.className = 'd-pdf-raster';
+            img.style.width = c.style.width;
+            img.style.height = c.style.height;
+            img.style.maxWidth = '100%';
+            img.style.maxHeight = '100%';
+            c.parentNode.replaceChild(img, c);
+          } catch (e) {}
+        });
+        return;
+      }
+      setTimeout(poll, 50);
+    })();
+  });
+})();
+</script>
+</body>"""
+
+
+def make_shot_copy(*, probe: bool = False, fragments: bool = False) -> Path:
+    """Deck copy with wait-for-pdf (and optional probe / fragments) injects."""
     html = HTML.read_text(encoding="utf-8")
-    inject = ""
+    inject = WAIT_PDF.replace("</body>", "")
     if fragments:
         inject += SHOW_FRAGMENTS.replace("</body>", "")
     if probe:
@@ -171,11 +218,12 @@ def shoot(browser: str, index: int, width: int, height: int, budget: int,
     cmd = [
         browser,
         "--headless=new",
-        "--disable-gpu",
         "--hide-scrollbars",
         "--no-first-run",
         "--no-default-browser-check",
         "--allow-file-access-from-files",
+        "--use-gl=angle",
+        "--enable-webgl",
         f"--virtual-time-budget={budget}",
         f"--window-size={width},{height}",
         f"--screenshot={target}",
@@ -195,7 +243,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--width", type=int, default=1600)
     ap.add_argument("--height", type=int, default=900)
-    ap.add_argument("--budget", type=int, default=6000, help="virtual time budget in ms")
+    ap.add_argument("--budget", type=int, default=12000, help="virtual time budget in ms")
     ap.add_argument("--probe", action="store_true",
                     help="overlay computed geometry of the slide shell")
     ap.add_argument("--fragments", action="store_true",
@@ -212,13 +260,12 @@ def main() -> int:
 
     indices = list(range(slide_count())) if args.all else (args.slides or [0])
     source = make_shot_copy(probe=args.probe, fragments=args.fragments)
-    tags = []
+    tags = ["wait-pdf"]
     if args.probe:
         tags.append("probe")
     if args.fragments:
         tags.append("fragments")
-    print(f"{Path(browser).name}, {len(indices)} slide(s)"
-          + (f" ({', '.join(tags)})" if tags else ""))
+    print(f"{Path(browser).name}, {len(indices)} slide(s) ({', '.join(tags)})")
     ok = 0
     for i in indices:
         if shoot(browser, i, args.width, args.height, args.budget, source):

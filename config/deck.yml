@@ -52,13 +52,12 @@ title_logos:
   - src: "extras/media/logo-lab.svg"
     height: 5.0
 
-# Logos on every non-title slide: side by side, right-aligned, just below the
-# nav bar. ~3–4× the old single banner logo (was 2.0rem / 40px).
+# Logos on every non-title slide: side by side, top-right of the nav banner.
+# Height is driven by CSS (80% of the banner = ~10% margin top/bottom); the
+# optional `height` field is unused for banner logos.
 banner_logos:
   - src: "extras/media/logo-university.svg"
-    height: 5.0
   - src: "extras/media/logo-lab.svg"
-    height: 5.0
 
 # Full-bleed background for the title slide. Set to "" for a plain background.
 title_background: "extras/media/title-background.svg"
@@ -72,7 +71,7 @@ next_chapter:
   role: "GNC Engineer"
   logo: "extras/media/logo-next.svg"
   logo_height: 5.5
-  note: "One line on what you will be working on and why it follows from this work."
+  note: "I will be working on the development of guidance, navigation and control algorithms for uncooperative satellite capture and servicing."
 
 # -----------------------------------------------------------------------------
 # Visual theme. Change `accent` and everything keyed to it follows.
@@ -117,6 +116,9 @@ layout:
   outline_icon_stagger_y: "10px"       # vertical gap between left-column pairs
   # Hero (chapter opener): single icon on the right.
   outline_icon_hero: "400px"
+  # 1 = crop-to-fit (cover). Only raise if a figure still shows plate matte.
+  outline_icon_zoom: "1"
+  outline_icon_zoom_hero: "1"
 
 # -----------------------------------------------------------------------------
 # Fonts. The CMU Sans Serif faces live in assets/fonts (see
@@ -159,5 +161,10 @@ citations:
 media:
   default_width: "80%"       # of the content area
   default_pad: "0.75rem"     # vertical padding above/below a figure block
-  pdf_format: "svg"          # "svg" (vector) or "png"; svg falls back to png
+  # Single-page PDF + pdf.js canvas is the reliable default for PowerPoint
+  # figures: sharp under reveal.js scale, gradients intact, fills the media box.
+  # Use "svg" for clean vector PDFs, "png" as a fallback (soft under CSS scale).
+  pdf_format: "pdf"
   pdf_dpi: 300               # used for png rendering / fallback
+  # Keep full PDF page geometry (no CropBox / whitespace trim).
+  pdf_trim: false

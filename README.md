@@ -115,12 +115,15 @@ outline_icon_stagger: "160px"       # icon size
 outline_icon_stagger_x: "24px"      # horizontal gap (left column ↔ right column)
 outline_icon_stagger_y: "0px"       # vertical gap between left-column pairs
 outline_icon_hero: "400px"          # chapter-opener single icon
+outline_icon_zoom: "1"              # 1 = crop-to-fit; raise only for leftover matte
+outline_icon_zoom_hero: "1"
 ```
 
 With `stagger_y: 0`, icon 2 starts halfway down icon 1 (on the right), icon 3 starts at the
 bottom of icon 1 (on the left), icon 4 halfway down icon 3 (on the right). If the pack is
-larger than the column, it scales down uniformly to fit. PDF icons use page 1 via the usual
-conversion path.
+larger than the column, it scales down uniformly to fit. Icons use CSS `background-size:
+cover` so each tile is filled and overflow is cropped (no letterboxing). Prepare trims light
+figure plate from the source PNGs. PDF icons use page 1 via the usual conversion path.
 
 ### Figures — `{{< fig >}}`
 
@@ -132,8 +135,12 @@ conversion path.
 
 A figure alone on a slide is centered in the space left over by the nav bar, title, and footer.
 Mixed with text, it is horizontally centered with `pad-top`/`pad-bottom` of clear space (default
-`media.default_pad`). PDFs are converted to SVG for crisp vector output and fall back to PNG at
-`media.pdf_dpi` if the SVG conversion is unavailable; set `media.pdf_format: png` to force it.
+`media.default_pad`). PDF pages default to a **single-page PDF painted onto a canvas** via pdf.js
+(`media.pdf_format: pdf`) so the page stays sharp under reveal.js’s CSS scale, keeps PowerPoint
+gradients intact, and fills the media box. Override per shortcode with `format="svg"` or
+`format="png"`. Prefer SVG for clean vector figures; PNG is a last resort (bitmaps go soft under
+reveal’s transform even at high `pdf_dpi`). `media.pdf_trim` (default `false`) can crop near-white
+page margins when you explicitly want that; leave it off to preserve the full PDF page size.
 
 ### Sequential PDF walkthrough — `{{< pdfseq >}}`
 

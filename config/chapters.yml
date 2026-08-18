@@ -56,7 +56,7 @@ chapters:
         note: "Equal Contribution"
       - key: buckner2026graphscvx
         venue: "T-RO"
-        note: "Submitted"
+        note: "In preparation"
 
   - number: 5
     id: chapter05
@@ -70,6 +70,17 @@ chapters:
       - key: buckner2026cito2
         venue: "RAS"
         note: "In preparation"
+
+  # Closing section: nav segment + billboard interstitial. No outline icon,
+  # no chapter dir / media alias, no divider outline slide.
+  - number: 6
+    id: conclusions
+    short: "Conclusions"
+    title: "Conclusions"
+    enabled: true
+    papers: []
+    divider: false
+    outline: false
 
 # Pseudo-chapter shown as the last block on the outline slide. It never gets a
 # nav bar segment, a transition slide, or backup slides. Max 2 lines.

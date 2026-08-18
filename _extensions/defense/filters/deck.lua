@@ -698,6 +698,24 @@ local function divider_html(eyebrow, title)
   return table.concat(parts, "")
 end
 
+--- Full-bleed interstitial matching the title slide: large centered word(s) on
+--- title_background, chrome hidden via .d-title-slide.
+local function billboard_slide(title)
+  local attr = pandoc.Attr("", { "d-title-slide", "d-billboard" }, {
+    ["data-slide-kind"] = "billboard",
+    ["data-title-slide"] = "1",
+  })
+  local bg = deck_get("title_background", "")
+  if bg and bg ~= "" then
+    attr.attributes["data-background-image"] = bg
+    attr.attributes["data-background-size"] = deck_get("title_background_size", "cover")
+    attr.attributes["data-background-position"] = "center"
+  end
+  local html = '<div class="d-billboard-wrap"><div class="d-billboard-title">'
+    .. esc(title or "") .. "</div></div>"
+  return pandoc.Header(2, {}, attr), { pandoc.RawBlock("html", html) }
+end
+
 local function find_chapter(n)
   for _, ch in ipairs(load_config().chapters_all or {}) do
     if tostring(ch.number) == tostring(n) then return ch end
@@ -797,7 +815,7 @@ end
 
 local STRUCTURAL = {
   chapter = true, backup = true, ["backup-divider"] = true, contributions = true,
-  closing = true,
+  closing = true, billboard = true,
 }
 
 --- Turn one content marker into its rendered block. Returns nil for markers that
@@ -1006,6 +1024,38 @@ function Deck:structural(attrs)
   if kind == "closing" then
     self.state.chapter = nil
     self.state.dropping = false
+    return
+  end
+
+  if kind == "billboard" then
+    if self.state.dropping then return end
+    local title = attrs.title or attrs.n or ""
+    if title == "" then
+      warn("{{< billboard >}} needs a title, e.g. {{< billboard title=\"Conclusions\" >}}")
+      return
+    end
+    -- Optional nav binding / clear, so we do not need a separate {{< chapter >}}
+    -- or {{< closing >}} beside the billboard (consecutive markers get lost).
+    if attrs.clear ~= nil and not is_falsey(attrs.clear) then
+      self.state.chapter = nil
+    end
+    if attrs.chapter and attrs.chapter ~= "" then
+      local chapter = find_chapter(attrs.chapter)
+      if not chapter then
+        warn("{{< billboard chapter=\"" .. tostring(attrs.chapter)
+          .. "\" >}} is not defined in config/chapters.yml")
+      elseif chapter.enabled == false then
+        self.state.dropping = true
+        self.state.chapter = nil
+        return
+      else
+        self.state.dropping = false
+        self.state.backup = false
+        self.state.chapter = attrs.chapter
+      end
+    end
+    local header, body = billboard_slide(title)
+    self:emit_slide(header, body)
     return
   end
 

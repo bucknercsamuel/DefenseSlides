@@ -14,9 +14,3 @@ Advisor, committee, labmates, collaborators, funding sources, family. Keep the t
 short; the collage does the work.
 
 {{< collage @extras/collage cols=4 gap=14px >}}
-
-## Thank You
-
-::: {.center}
-[Questions]{.accent}
-:::

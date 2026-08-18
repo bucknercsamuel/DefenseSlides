@@ -99,6 +99,17 @@ return {
     return marker("closing", collect(args, kwargs, {}))
   end,
 
+  -- Full-bleed interstitial: large centered title on the title-slide background
+  -- (chrome hidden). Optional chapter=N binds the nav segment; clear=true
+  -- clears the chapter highlight. Avoid stacking other structural shortcodes
+  -- immediately before/after — consecutive empty marker Divs get folded into
+  -- the previous slide by Pandoc.
+  -- {{< billboard title="Conclusions" chapter="6" >}}
+  -- {{< billboard title="Questions" clear="true" >}}
+  ["billboard"] = function(args, kwargs)
+    return marker("billboard", collect(args, kwargs, { "title" }))
+  end,
+
   -- Everything after this is backup: excluded from the page count.
   ["backup"] = function(args, kwargs)
     return marker("backup", collect(args, kwargs, {}))

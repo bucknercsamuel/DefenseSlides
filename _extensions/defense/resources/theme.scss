@@ -273,6 +273,44 @@ html.print-pdf .reveal .slides section:not(.stack) {
   justify-content: flex-start;
 }
 
+// Conclusions / Questions interstitials: same chrome-free background as the
+// title slide, with one large centered word.
+.reveal .slides section.d-billboard {
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+}
+
+.reveal .slides section.d-billboard > .slide-body {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+.reveal .d-billboard-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+
+.reveal .d-billboard-title {
+  font-size: 96px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: var(--d-ink);
+  text-align: center;
+  margin: 0;
+  max-width: 90%;
+}
+
 // The title slide's heading exists only to open the slide; it has no text.
 .reveal .slides section > h2:empty,
 .reveal .slides section[data-title-slide] > h2 {

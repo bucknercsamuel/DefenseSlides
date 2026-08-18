@@ -941,7 +941,7 @@ def main() -> int:
             label = f"{num}.{i}"
             cit = register(key, overrides, label)
             papers.append(key)
-        if num != 1:
+        if num != 1 and ch.get("outline", True) is not False:
             icon = resolve_chapter_icon(ch, deck)
             outline_blocks.append({
                 "kind": "chapter",

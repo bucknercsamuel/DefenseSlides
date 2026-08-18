@@ -1,0 +1,9 @@
+{{< billboard title="Conclusions" chapter="6" >}}
+
+## Research Output
+{{< fig @extras/research_output.pdf page=1 width=80% >}}
+
+{{< include extras/next-chapter.qmd >}}
+{{< include extras/acknowledgements.qmd >}}
+
+{{< billboard title="Questions" clear="true" >}}

@@ -11,19 +11,16 @@ unrelated figures, plus a raster figure.
 {{< pdfseq @3/main.pdf pages="1-12" >}}
 
 ## Literature Advancements
-{{< pdfseq @3/main.pdf pages="13" >}}
+{{< pdfseq @3/main.pdf pages="13-14" >}}
 
 ## Differentiable SLAM Filtering
-{{< pdfseq @3/main.pdf pages="14-16" >}}
+{{< pdfseq @3/main.pdf pages="15-17" >}}
 
 ## Differentiable SLAM Filtering (Cont'd)
-{{< pdfseq @3/main.pdf pages="17-23" >}}
-
-## Smoothing Illustration
-{{< pdfseq @3/main.pdf pages="24-26" >}}
+{{< pdfseq @3/main.pdf pages="18-25" >}}
 
 ## The ACT-SLAM Optimization Problem
-{{< pdfseq @3/main.pdf pages="27" >}}
+{{< pdfseq @3/main.pdf pages="26" >}}
 
 ## Powered Descent Demonstration
 {{< vid @3/demo.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click >}}
@@ -32,7 +29,7 @@ unrelated figures, plus a raster figure.
 {{< vid @3/compare.mp4 width=50% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click caption="We observe +34.1% and +44.3% improvement in information gain relative to benchmarks." >}}
 
 ## Monte Carlo Validation
-{{< pdfseq @3/main.pdf pages="28" >}}
+{{< pdfseq @3/main.pdf pages="27" >}}
 
-## Connection to Autonomy Loop
-{{< pdfseq @3/main.pdf pages="29" >}}
+## Chapter Conclusions
+{{< pdfseq @3/main.pdf pages="28-30" >}}

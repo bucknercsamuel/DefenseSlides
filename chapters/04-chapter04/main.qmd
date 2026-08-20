@@ -16,13 +16,13 @@ Demonstrates video, which takes the same placement arguments as figures.
 {{< pdfseq @4/main.pdf pages="5-6" >}}
 
 ## Graph Successive Convexification
-{{< pdfseq @4/main.pdf pages="7-11" >}}
+{{< pdfseq @4/main.pdf pages="7-10" >}}
 
 ## Graph DDTO
-{{< pdfseq @4/main.pdf pages="12" >}}
+{{< pdfseq @4/main.pdf pages="11" >}}
 
 ## Comparison to Lexicographical DDTO
-{{< pdfseq @4/main.pdf pages="14" >}}
+{{< pdfseq @4/main.pdf pages="12" >}}
 
 ## HALO: Hazard-Aware Landing Optimization Demonstration
 {{< vid @4/demo.mp4 width=80% fill=false controls=true play=click >}}
@@ -34,10 +34,13 @@ Demonstrates video, which takes the same placement arguments as figures.
 {{< vid @4/monte_carlo.mp4 width=80% fill=false controls=true play=auto >}}
 
 ## Monte Carlo Analysis (Cont'd)
-{{< pdfseq @4/main.pdf pages="15" >}}
+{{< pdfseq @4/main.pdf pages="13-15" >}}
 
 ## Hardware Demonstration
 {{< vid @4/flight_test_results.mp4 width=80% fill=false controls=true play=click >}}
 
 ## Julia Toolbox for DDTO
 {{< pdfseq @4/main.pdf pages="16" >}}
+
+## Chapter Conclusions
+{{< pdfseq @4/main.pdf pages="17-18" >}}

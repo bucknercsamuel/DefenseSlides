@@ -1,16 +1,12 @@
 <!--
 Acknowledgements.
 
-The collage shortcode builds a grid from every image in a folder, sorted by
-filename. Drop photos into extras/media/collage/ and they appear automatically.
-You can also pass an explicit list of paths with cols=N.
-
+Single group photo: extras/media/collage.png
 Do not put Quarto shortcode syntax inside HTML comments (they still expand).
 -->
 
 ## Acknowledgements
 
-Advisor, committee, labmates, collaborators, funding sources, family. Keep the text
-short; the collage does the work.
+Thank you to my advisor, Dr. Behçet Açıkmeşe, as well as my doctoral committee, ACL colleagues and flight test team, NASA and MERL collaborators, and my family.
 
-{{< collage @extras/collage cols=4 gap=14px >}}
+{{< fig @extras/collage.png >}}

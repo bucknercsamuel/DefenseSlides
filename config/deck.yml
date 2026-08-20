@@ -103,7 +103,7 @@ layout:
   banner_h: "76px"       # top band holding the nav bar and logo
   footer_h: "54px"
   title_size: "46px"     # slide title
-  title_gap: "26px"      # space between slide title and content
+  title_gap: "0px"      # space between slide title and content
   nav_font: "19px"
   footer_font: "19px"
   # Outline chapter icons (chapters 2–5).
@@ -116,9 +116,6 @@ layout:
   outline_icon_stagger_y: "10px"       # vertical gap between left-column pairs
   # Hero (chapter opener): single icon on the right.
   outline_icon_hero: "400px"
-  # 1 = crop-to-fit (cover). Only raise if a figure still shows plate matte.
-  outline_icon_zoom: "1"
-  outline_icon_zoom_hero: "1"
 
 # -----------------------------------------------------------------------------
 # Fonts. The CMU Sans Serif faces live in assets/fonts (see

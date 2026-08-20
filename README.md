@@ -115,15 +115,12 @@ outline_icon_stagger: "160px"       # icon size
 outline_icon_stagger_x: "24px"      # horizontal gap (left column ↔ right column)
 outline_icon_stagger_y: "0px"       # vertical gap between left-column pairs
 outline_icon_hero: "400px"          # chapter-opener single icon
-outline_icon_zoom: "1"              # 1 = crop-to-fit; raise only for leftover matte
-outline_icon_zoom_hero: "1"
 ```
 
 With `stagger_y: 0`, icon 2 starts halfway down icon 1 (on the right), icon 3 starts at the
 bottom of icon 1 (on the left), icon 4 halfway down icon 3 (on the right). If the pack is
-larger than the column, it scales down uniformly to fit. Icons use CSS `background-size:
-cover` so each tile is filled and overflow is cropped (no letterboxing). Prepare trims light
-figure plate from the source PNGs. PDF icons use page 1 via the usual conversion path.
+larger than the column, it scales down uniformly to fit. Icons are assumed square and shown
+with `object-fit: contain` (no cropping). PDF icons use page 1 via the usual conversion path.
 
 ### Figures — `{{< fig >}}`
 

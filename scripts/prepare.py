@@ -638,71 +638,11 @@ def render_pdf_page(
 ICON_EXTS = (".svg", ".png", ".jpg", ".jpeg", ".webp", ".pdf")
 
 
-def trim_icon_to_content(
-    src: Path,
-    dest: Path,
-    *,
-    white_thresh: int = 250,
-    erode: int = 3,
-    pad: int = 4,
-) -> Path | None:
-    """Crop only transparent / near-pure-white matte around an icon.
-
-    Does not strip light-gray figure plate — that belongs to the graphic and
-    removing it made cover look over-zoomed. True crop-to-fit is CSS cover.
-    """
-    try:
-        from PIL import Image, ImageFilter, ImageChops
-    except ImportError:
-        warn("Pillow not installed; skipping icon trim")
-        return None
-    try:
-        im = Image.open(src)
-    except OSError as exc:
-        warn(f"could not open icon {src}: {exc}")
-        return None
-
-    if dest.exists() and dest.stat().st_mtime >= src.stat().st_mtime and dest.stat().st_size > 64:
-        return dest
-
-    rgba = im.convert("RGBA")
-    alpha = rgba.split()[3]
-    base = Image.new("RGB", rgba.size, (255, 255, 255))
-    base.paste(rgba, mask=alpha)
-
-    r, g, b = base.split()
-    # Near-pure white only (not matplotlib ~235 plate).
-    inv_r = r.point(lambda p: 255 if p < white_thresh else 0)
-    inv_g = g.point(lambda p: 255 if p < white_thresh else 0)
-    inv_b = b.point(lambda p: 255 if p < white_thresh else 0)
-    color = ImageChops.lighter(ImageChops.lighter(inv_r, inv_g), inv_b)
-    opaque = alpha.point(lambda p: 255 if p >= 8 else 0)
-    mask = ImageChops.multiply(color, opaque)
-
-    k = erode if erode % 2 == 1 else erode + 1
-    if k >= 3:
-        mask = mask.filter(ImageFilter.MinFilter(k))
-
-    bbox = mask.getbbox()
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if not bbox:
-        base.save(dest, optimize=True)
-        return dest
-
-    left, top, right, bottom = bbox
-    left = max(0, left - pad)
-    top = max(0, top - pad)
-    right = min(base.size[0], right + pad)
-    bottom = min(base.size[1], bottom + pad)
-    base.crop((left, top, right, bottom)).save(dest, optimize=True)
-    return dest
-
-
 def resolve_chapter_icon(chapter: dict, deck_cfg: dict) -> str | None:
     """Locate chapters/<dir>/media/chpt_icon.{ext} for outline / hero tiles.
 
-    PDF icons are rasterized to page 1. Raster icons get a light matte trim into
-    _generated; CSS background-size:cover does crop-to-fit in the tile.
+    Icons are assumed square and used as-is (no matte trim / crop). PDF icons
+    are rasterized to page 1; rasters are copied into _generated for a stable path.
     """
     d = chapter.get("dir")
     if not d:
@@ -729,15 +669,17 @@ def resolve_chapter_icon(chapter: dict, deck_cfg: dict) -> str | None:
             return None
         src = ROOT / rendered
 
-    if src.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"}:
+    if src.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp", ".svg"}:
         return rel
 
-    # New name busts the over-aggressive fill.png cache from earlier trims.
-    out = MEDIA_OUT / slug(rel) / "chpt_icon.fit.png"
-    trimmed = trim_icon_to_content(src, out)
-    if trimmed is None:
-        return src.relative_to(ROOT).as_posix()
-    return trimmed.relative_to(ROOT).as_posix()
+    # Copy as-is into _generated (stable URL; no cropping).
+    out = MEDIA_OUT / slug(rel) / f"chpt_icon{src.suffix.lower()}"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if (not out.exists()
+            or out.stat().st_mtime < src.stat().st_mtime
+            or out.stat().st_size < 64):
+        shutil.copy2(src, out)
+    return out.relative_to(ROOT).as_posix()
 
 
 SHORTCODE_RE = re.compile(r"\{\{<\s*(fig|pdfseq|vid|collage)\s+(.*?)>\}\}", re.DOTALL)

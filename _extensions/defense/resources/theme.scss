@@ -567,6 +567,7 @@ html.print-pdf .reveal .slides section:not(.stack) {
 //   [2] right top=size/2
 //   [3] left  top=size
 //   [4] right top=size + size/2
+// Icons are assumed square; shown with object-fit: contain (no crop).
 .reveal .d-outline-icons {
   flex: 0 0 40%;
   position: relative;
@@ -629,19 +630,19 @@ html.print-pdf .reveal .slides section:not(.stack) {
   top: calc(var(--s) + var(--gy) + var(--s) / 2);
 }
 
-// Art layer: cover the tile (crop-to-fit). Optional zoom > 1 only if a figure
-// still shows plate matte after prepare's trim.
-.reveal .d-outline-icon-art {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(100% * var(--d-outline-icon-zoom, 1));
-  height: calc(100% * var(--d-outline-icon-zoom, 1));
-  transform: translate(-50%, -50%);
-  background-color: #fff;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: cover;
+// Square icons: show the whole image (no cover/crop/zoom).
+.reveal .d-outline-icon img,
+.reveal .d-outline-icon-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: contain;
+  margin: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 
 // Chapter opener: one configurable icon, centered in the right column.
@@ -659,11 +660,6 @@ html.print-pdf .reveal .slides section:not(.stack) {
   overflow: hidden;
   border-radius: 8px;
   background: #fff;
-}
-
-.reveal .d-outline-icon-hero .d-outline-icon-art {
-  width: calc(100% * var(--d-outline-icon-zoom-hero, var(--d-outline-icon-zoom, 1)));
-  height: calc(100% * var(--d-outline-icon-zoom-hero, var(--d-outline-icon-zoom, 1)));
 }
 
 // ---------------------------------------------------------------------------

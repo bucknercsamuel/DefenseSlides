@@ -557,11 +557,9 @@ local function outline_html(focus, sequential)
       if tostring(block.number) == tostring(focus) then hero = block; break end
     end
     if hero and hero.icon and hero.icon ~= "" then
-      -- CSS background (not <img>): reveal's global img max-width/height:95%
-      -- letterboxed tiles no matter how hard we override object-fit.
-      table.insert(parts, '<div class="d-outline-icon-hero" role="img" aria-hidden="true">'
-        .. '<div class="d-outline-icon-art" style="background-image:url(\''
-        .. esc(hero.icon) .. "');background-size:cover;background-position:center\"></div></div>")
+      -- Square icons: plain <img>, no crop/zoom layer.
+      table.insert(parts, '<div class="d-outline-icon-hero" aria-hidden="true">'
+        .. '<img src="' .. esc(hero.icon) .. '" alt=""></div>')
     end
   else
     -- Pack wraps the absolutely-positioned brick stagger so defense.js can
@@ -576,9 +574,8 @@ local function outline_html(focus, sequential)
           attrs = attrs .. ' data-fragment-index="' .. tostring(i - 1) .. '"'
         end
         table.insert(parts, '<div class="' .. table.concat(classes, " ") .. '"'
-          .. attrs .. ' role="img" aria-hidden="true">'
-          .. '<div class="d-outline-icon-art" style="background-image:url(\''
-          .. esc(block.icon) .. "');background-size:cover;background-position:center\"></div></div>")
+          .. attrs .. ' aria-hidden="true">'
+          .. '<img src="' .. esc(block.icon) .. '" alt=""></div>')
       end
     end
     table.insert(parts, "</div>")
@@ -769,7 +766,7 @@ local function contributions_slides(n)
       if ref.pages and ref.pages ~= "" then table.insert(meta, "pp. " .. ref.pages) end
       if ref.note and ref.note ~= "" then table.insert(meta, ref.note) end
       if #meta > 0 then
-        table.insert(parts, '<div class="d-contrib-meta">' .. table.concat(meta, " &middot; ") .. "</div>")
+        table.insert(parts, '<div class="d-contrib-meta">' .. table.concat(meta, " · ") .. "</div>")
       end
       if ref.role and ref.role ~= "" then
         table.insert(parts, '<div class="d-contrib-role">' .. ref.role .. "</div>")
@@ -1082,7 +1079,7 @@ function Deck:structural(attrs)
     end
     self.state.dropping = false
     self.state.chapter = n
-    local eyebrow = deck_get("strings.backup", "Backup") .. " &middot; "
+    local eyebrow = deck_get("strings.backup", "Backup") .. " · "
       .. deck_get("strings.chapter_word", "Chapter") .. " " .. tostring(n)
     local header = pandoc.Header(2, {},
       pandoc.Attr("", { "d-divider" }, { ["data-slide-kind"] = "divider" }))

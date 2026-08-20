@@ -148,7 +148,7 @@
     if (slide.dataset.backup === "1") {
       var label = strings.backup || "Backup";
       var ch = slide.dataset.chapter;
-      return ch ? label + " &middot; Ch. " + ch : label;
+      return ch ? label + " · Ch. " + ch : label;
     }
     var p = pageOf.get(slide);
     if (p == null) return "";

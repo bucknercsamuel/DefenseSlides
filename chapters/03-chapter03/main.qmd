@@ -26,7 +26,7 @@ unrelated figures, plus a raster figure.
 {{< vid @3/demo.mp4 width=80% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click >}}
 
 ## Benchmark Comparisons
-{{< vid @3/compare.mp4 width=50% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click caption="We observe +34.1% and +44.3% improvement in information gain relative to benchmarks." >}}
+{{< vid @3/compare.mp4 width=40% pad-top=1rem pad-bottom=1rem fill=false controls=true play=click caption="We observe +34.1% and +44.3% improvement in information gain relative to benchmarks." >}}
 
 ## Monte Carlo Validation
 {{< pdfseq @3/main.pdf pages="27" >}}

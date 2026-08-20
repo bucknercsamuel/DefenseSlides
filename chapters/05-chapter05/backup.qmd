@@ -5,4 +5,4 @@ Chapter 5 — backup slides
 {{< backup-divider 5 >}}
 
 ## Backup Slides
-{{< pdfseq @5/backup.pdf pages="1-4" >}}
+{{< pdfseq @5/backup.pdf pages="1-9" >}}

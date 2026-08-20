@@ -617,15 +617,10 @@
   }
 
   function playNextClickVideo(slide) {
-    var vids = slideVideos(slide, 'video[data-play-on="click"]');
     var next = nextClickVideo(slide);
     if (!next) return false;
-    vids.forEach(function (v) {
-      if (v !== next) {
-        try { v.pause(); } catch (e) { /* ignore */ }
-        v.classList.remove("d-vid-playing");
-      }
-    });
+    // Leave already-started clips running (e.g. looped vidgrid tiles); only
+    // start the next one in document order.
     next.dataset.played = "1";
     next.classList.add("d-vid-played", "d-vid-playing");
     playVideo(next, true);

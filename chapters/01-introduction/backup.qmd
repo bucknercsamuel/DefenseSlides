@@ -12,4 +12,4 @@ NOTE: Do not put Quarto shortcodes inside HTML comments.
 {{< backup-divider 1 >}}
 
 ## Backup Slides
-{{< pdfseq @3/backup.pdf pages="1-5" width=80% >}}
+{{< pdfseq @3/backup.pdf pages="1-5" >}}

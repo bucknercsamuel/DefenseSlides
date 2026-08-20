@@ -12,16 +12,16 @@ NOTE: Do not put Quarto shortcodes inside HTML comments.
 {{< chapter 2 >}}
 
 ## Powered Descent Guidance
-{{< pdfseq @2/main.pdf pages="1" width=80% >}}
+{{< pdfseq @2/main.pdf pages="1" >}}
 
 ## Single-Point Line-of-Sight Guidance
-{{< pdfseq @2/main.pdf pages="2-5" width=80% >}}
+{{< pdfseq @2/main.pdf pages="2-5" >}}
 
 ## Literature Advancements
-{{< pdfseq @2/main.pdf pages="6-8" width=80% >}}
+{{< pdfseq @2/main.pdf pages="6-8" >}}
 
 ## Set-Based Line-of-Sight Guidance
-{{< pdfseq @2/main.pdf pages="9-12" width=80% >}}
+{{< pdfseq @2/main.pdf pages="9-12" >}}
 
 ## Powered Descent Demonstration
 {{< vid @2/demo.mp4 width=70% muted=true controls=false play=click >}}

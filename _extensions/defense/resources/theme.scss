@@ -773,62 +773,65 @@ html.print-pdf .reveal .slides section:not(.stack) {
   box-shadow: none;
 }
 
-// A media block that should soak up all remaining vertical space (the
-// image-only / width=100% case). flex-basis 0 gives the block a definite height
-// once laid out, which is what lets the image fill top-to-bottom.
+// Soak up remaining vertical space in .slide-body. position:relative is
+// required: Quarto often emits <img> as a direct child (no <p>), and absolute
+// media must size against this box — not a distant section ancestor.
 .reveal .d-media.d-media-fill {
+  position: relative;
   flex: 1 1 0%;
   align-self: stretch;
   min-height: 0;
   height: 100%;
   padding-top: var(--d-pad-top, 0);
   padding-bottom: var(--d-pad-bottom, 0);
+  overflow: hidden;
 }
 
-// Pandoc wraps images in <p>; that wrapper must participate in the flex height
-// chain or max-height: 100% on the img has nothing to resolve against.
-// position:relative + absolute children keeps intrinsic SVG sizes from blowing
-// out the flex item (SVG as <img> often ignores height:100% otherwise).
+// When Pandoc/Quarto wraps the image, keep that wrapper in the height chain.
 .reveal .d-media.d-media-fill > p,
 .reveal .d-media.d-media-fill > .quarto-figure,
 .reveal .d-media.d-media-fill > figure,
 .reveal .d-media.d-media-fill > .d-pdf-frame {
-  position: relative;
-  flex: 1 1 0%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  height: 100%;
-  width: 100%;
-  margin: 0;
-  padding: 0;
-}
-
-.reveal .d-media.d-media-fill img,
-.reveal .d-media.d-media-fill video,
-.reveal .d-media.d-media-fill > p img,
-.reveal .d-media.d-media-fill > .quarto-figure img,
-.reveal .d-media.d-media-fill > figure img {
   position: absolute;
   inset: 0;
-  width: 100%;
-  max-width: 100%;
-  height: 100%;
-  max-height: 100%;
-  min-height: 0;
+  display: block;
   margin: 0;
+  padding: 0;
+  width: auto;
+  height: auto;
+  overflow: hidden;
+}
+
+// Grow into the content band. Width comes from --d-media-width (100%, 95%, …);
+// height fills the band; object-fit keeps aspect ratio. Works for direct <img>
+// children (Quarto's usual output) and for wrapped figures.
+.reveal .d-media.d-media-fill > img,
+.reveal .d-media.d-media-fill > video,
+.reveal .d-media.d-media-fill > p img,
+.reveal .d-media.d-media-fill > .quarto-figure img,
+.reveal .d-media.d-media-fill > figure img,
+.reveal .d-media.d-media-fill > .d-pdf-frame canvas.d-pdf-canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--d-media-width, 100%);
+  height: 100%;
+  max-width: var(--d-media-width, 100%);
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
   object-fit: contain;
 }
 
-// PDF pages: frame fills; canvas is sized by defense.js to contain-fit the page.
+// Non-fill PDF frames: width from --d-media-width.
 .reveal .d-media > .d-pdf-frame {
   width: var(--d-media-width, 80%);
   max-width: 100%;
 }
 
 .reveal .d-media.d-media-fill > .d-pdf-frame {
-  width: 100%;
+  width: auto;
+  max-width: none;
 }
 
 .reveal .d-media:not(.d-media-fill) > .d-pdf-frame {

@@ -8,34 +8,34 @@ Demonstrates a 2×2 video grid. Right-arrow / space plays each tile in order
 {{< chapter 5 >}}
 
 ## Contact-Rich Locomotion Overview
-{{< pdfseq @5/main.pdf pages="1-2" width=80% >}}
+{{< pdfseq @5/main.pdf pages="1-2" >}}
 
 ## Literature Advancements
-{{< pdfseq @5/main.pdf pages="3" width=80% >}}
+{{< pdfseq @5/main.pdf pages="3" >}}
 
 ## Multibody Modeling
-{{< pdfseq @5/main.pdf pages="4-10" width=80% >}}
+{{< pdfseq @5/main.pdf pages="4-10" >}}
 
 ## Contact-Implicit Modeling
-{{< pdfseq @5/main.pdf pages="11-16" width=80% >}}
+{{< pdfseq @5/main.pdf pages="11-16" >}}
 
 ## Integral Cross-Complementarity
-{{< pdfseq @5/main.pdf pages="17-19" width=80% >}}
+{{< pdfseq @5/main.pdf pages="17-19" >}}
 
 ## Complementarity Relaxation
-{{< pdfseq @5/main.pdf pages="20-21" width=80% >}}
+{{< pdfseq @5/main.pdf pages="20-21" >}}
 
 ## Single-Rigid-Body (SRB) Modeling
-{{< pdfseq @5/main.pdf pages="22-23" width=80% >}}
+{{< pdfseq @5/main.pdf pages="22-23" >}}
 
 ## WB-to-SRB Warmstarting
-{{< pdfseq @5/main.pdf pages="24" width=80% >}}
+{{< pdfseq @5/main.pdf pages="24" >}}
 
 ## Real-Time Implementation
-{{< pdfseq @5/main.pdf pages="25-26" width=80% >}}
+{{< pdfseq @5/main.pdf pages="25-26" >}}
 
 ## Monoped Demonstration (Minimal-Coordinate)
-{{< vid @5/p1_min.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p1_min.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## Biped on Versatile Surfaces
 {{< vidgrid
@@ -52,28 +52,28 @@ Demonstrates a 2×2 video grid. Right-arrow / space plays each tile in order
 >}}
 
 ## Monoped Demonstration (SRB)
-{{< vid @5/p1_srb.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p1_srb.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## Monoped Demonstration (SRB-to-Minimal Warmstart)
-{{< vid @5/p1_srb2min.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p1_srb2min.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## SRB Warmstart Benefits
-{{< pdfseq @5/main.pdf pages="28" width=80% >}}
+{{< pdfseq @5/main.pdf pages="28" >}}
 
 ## SRB Warmstart Benefits (Cont'd)
-{{< pdfseq @5/main.pdf pages="27" width=80% >}}
+{{< pdfseq @5/main.pdf pages="27" >}}
 
 ## Half-Cheetah Demonstration
-{{< vid @5/p4_ciscvx.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p4_ciscvx.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## Half-Cheetah: Open-Loop Response
-{{< vid @5/p4_ciscvx_ol_response.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p4_ciscvx_ol_response.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## Half-Cheetah: Closed-Loop Tracking
-{{< vid @5/p4_ciscvx_cl_response.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p4_ciscvx_cl_response.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## Half-Cheetah: Mujoco-MPC (MJPC) Comparison
-{{< vid @5/p4_mjpc.mp4 width=80% fill=false controls=true play=click >}}
+{{< vid @5/p4_mjpc.mp4 width=80% fill=false controls=true play=click loop=true >}}
 
 ## Half-Cheetah Analysis
-{{< pdfseq @5/main.pdf pages="29-32" width=80% >}}
+{{< pdfseq @5/main.pdf pages="29-32" >}}

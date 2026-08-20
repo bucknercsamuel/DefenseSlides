@@ -9,7 +9,7 @@ talk:
   # Gray line directly under the title on the title slide.
   subtitle: "Ph.D. Defense"
   # TODO: defense date.
-  date: "October 20, 2026"
+  date: "August 20, 2026"
   # Bottom-left text on every non-title slide.
   footer: "Samuel Buckner's Ph.D. Defense"
 
@@ -159,8 +159,8 @@ citations:
 # Media defaults, applied to {{< fig >}}, {{< pdfseq >}}, {{< vid >}}.
 # -----------------------------------------------------------------------------
 media:
-  default_width: "80%"       # of the content area
-  default_pad: "0.75rem"     # vertical padding above/below a figure block
+  default_width: "100%"       # of the content band; media fills height unless fill=false
+  default_pad: "0.75rem"     # vertical padding above/below (skipped when width is 100%)
   # Pre-render each PDF page with pdftocairo. "png" is the default because
   # pdf.js flips some PowerPoint pages (even when /Rotate is 0); PNG matches
   # Acrobat/cairo orientation. dpi 220 ≈ 2× on a 960pt PPT slide — sharp under

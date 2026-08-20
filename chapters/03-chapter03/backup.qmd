@@ -5,4 +5,4 @@ Chapter 3 — backup slides
 {{< backup-divider 3 >}}
 
 ## Backup Slides
-{{< pdfseq @3/backup.pdf pages="1-5" width=80% >}}
+{{< pdfseq @3/backup.pdf pages="1-5" >}}

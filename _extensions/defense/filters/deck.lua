@@ -229,8 +229,8 @@ local function media_style(attrs, extra)
   local width = attrs.width or deck_get("media.default_width", "80%")
   local default_pad = deck_get("media.default_pad", "0.75rem")
   local pad = attrs.pad
-  -- width=100% means "use the whole content band": zero default pad so the
-  -- figure reaches from just under the title to just above the footer.
+  -- Full-bleed (100%) drops the default pad so the figure meets the chrome;
+  -- any other default_width keeps a little breathing room.
   local zero = is_full_width(width) and "0" or default_pad
   local pad_top = attrs["pad-top"] or pad or zero
   local pad_bottom = attrs["pad-bottom"] or pad or zero
@@ -242,13 +242,14 @@ end
 
 local function media_class_list(attrs)
   local classes = { "d-media" }
-  local width = attrs.width or deck_get("media.default_width", "80%")
-  -- fill=true by default for width=100%; otherwise fill unless fill=false.
+  -- Fill the content band (flex height) unless fill=false. Width still sets
+  -- --d-media-width inside that band, so default_width: 95% actually works.
+  -- Previously fill only armed at 100%, which made every other default look broken.
   local fill
   if attrs.fill ~= nil then
     fill = not is_falsey(attrs.fill)
   else
-    fill = is_full_width(width)
+    fill = true
   end
   if fill then table.insert(classes, "d-media-fill") end
   if attrs.class then table.insert(classes, attrs.class) end

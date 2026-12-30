@@ -256,3 +256,5 @@ smaller HTML file if you will only ever present locally.
 Everything currently in the deck is placeholder content. The checklist lives in
 `PROJECT.md` § "Open items"; the short version is the `TODO` comments in `config/deck.yml` and
 `config/chapters.yml`, your real `bib/references.bib`, and the files in `extras/media/`.
+
+© 2026 Samuel Buckner. All rights reserved.

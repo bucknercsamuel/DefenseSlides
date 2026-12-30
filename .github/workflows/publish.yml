@@ -39,6 +39,8 @@ jobs:
           pip install pyyaml pillow pypdf
 
       - name: Render
+        env:
+          DEFENSE_FINAL_PAGES_ONLY: "true"  # overrides config/deck.yml
         run: quarto render defense.qmd
 
       # Report only: the final deck trips two outdated checks (title slide count, collage).

@@ -139,6 +139,14 @@ local function esc(s)
   return s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub('"', "&quot;")
 end
 
+--- True when each build should be collapsed to its finished slide.
+-- DEFENSE_FINAL_PAGES_ONLY (true/false) overrides final_pages_only in deck.yml.
+local function final_pages_only()
+  local env = os.getenv("DEFENSE_FINAL_PAGES_ONLY")
+  if env and env ~= "" then return not is_falsey(env) end
+  return not is_falsey(deck_get("final_pages_only", false))
+end
+
 --- Expand the @2/ and @extras/ media path shorthands.
 local function expand_path(raw)
   local p = trim(raw):gsub("\\", "/")
@@ -836,6 +844,7 @@ local function expand_marker_div(div)
     local focus = attrs.focus
     if focus and is_falsey(focus) then focus = nil end
     local sequential = (attrs.reveal or ""):lower() == "sequential"
+      and not final_pages_only()
     return pandoc.RawBlock("html", outline_html(focus, sequential))
   elseif kind == "pdfseq" then
     return nil
@@ -956,6 +965,13 @@ function Deck:flush()
     body[idx] = media_error_block("no pages resolved for " .. rel)
     self:emit_slide(header, body)
     return
+  end
+
+  -- Backup sequences are separate slides rather than builds, so they stay whole,
+  -- as does any sequence marked keep=all.
+  if final_pages_only() and not self.state.backup
+      and (attrs.keep or ""):lower() ~= "all" then
+    pages = { pages[#pages] }
   end
 
   page_group_seq = page_group_seq + 1

@@ -151,6 +151,11 @@ Point at the PDF once; you get one slide per page, each inheriting the enclosing
 and the whole run shares a **single footer page number** so a five-page build does not inflate
 the count. Use `{{< fig ... page=N >}}` when you want just one page of that same master PDF.
 
+**Final pages only.** Set `final_pages_only: true` in `config/deck.yml` to show only the last page
+of each sequence (and the full outline at once). Backup slides keep every page; add `keep=all` to a
+`pdfseq` to exempt it too. The GitHub Pages deploy always turns this on. For a one-off render, set
+`DEFENSE_FINAL_PAGES_ONLY=true` (or `false`), which overrides the config.
+
 ### Video — `{{< vid >}}`
 
 ```markdown

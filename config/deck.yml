@@ -153,6 +153,14 @@ citations:
   note_separator: " — "
 
 # -----------------------------------------------------------------------------
+# Builds. true shows only the last page of each multi-page {{< pdfseq >}} and the
+# full outline at once, so every advance moves to the next page number. Backup
+# slides and sequences marked keep=all are unaffected. The GitHub Pages deploy
+# always turns this on, whatever is set here.
+# -----------------------------------------------------------------------------
+final_pages_only: false
+
+# -----------------------------------------------------------------------------
 # Media defaults, applied to {{< fig >}}, {{< pdfseq >}}, {{< vid >}}.
 # -----------------------------------------------------------------------------
 media:

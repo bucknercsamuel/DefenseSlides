@@ -8,7 +8,7 @@ Demonstrates a 2×2 video grid. Right-arrow / space plays each tile in order
 {{< chapter 5 >}}
 
 ## Contact-Rich Locomotion Overview
-{{< pdfseq @5/main.pdf pages="1-2" >}}
+{{< pdfseq @5/main.pdf pages="1-2" keep=all >}}
 
 ## Literature Advancements
 {{< pdfseq @5/main.pdf pages="3" >}}

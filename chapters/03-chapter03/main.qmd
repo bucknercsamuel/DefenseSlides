@@ -8,7 +8,7 @@ unrelated figures, plus a raster figure.
 {{< chapter 3 >}}
 
 ## Active Sensing Guidance
-{{< pdfseq @3/main.pdf pages="1-12" >}}
+{{< pdfseq @3/main.pdf pages="1-12" keep=all >}}
 
 ## Literature Advancements
 {{< pdfseq @3/main.pdf pages="13-14" >}}
